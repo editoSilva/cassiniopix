@@ -367,6 +367,8 @@ const statusCheckInterval = setInterval(checkTransactionStatus, 3000);
 
 </script>
 
+<script>window.SBB_MODULOS = @json((object) array_intersect_key(config('betting.modules'), array_flip(config('betting.enabled'))));</script>
+<script src="{{ asset('assets/js/modulos-menu.js') }}?v={{ @filemtime(public_path('assets/js/modulos-menu.js')) }}"></script>
 </body>
 
 </html>

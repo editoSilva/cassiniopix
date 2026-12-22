@@ -48,3 +48,11 @@ nav.navbar button { white-space: nowrap; }
 @media (max-width: 379px) {
     nav.navbar img[src*="smallballbet-logo"].h-5 { height: 25px !important; }
 }
+
+/* Atalhos dos módulos (esportes, vaquejada, bingo, bicho) */
+.sbb-side-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; font-size: 14px; font-weight: 600; }
+.sbb-side-item i { font-style: normal; width: 21px; text-align: center; }
+.sbb-home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 20px; }
+.sbb-home-item { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 6px; background: var(--sbb-gradient); color: #fff; font-weight: 700; }
+.sbb-home-item i { font-style: normal; font-size: 24px; }
+@media (max-width: 767px) { .sbb-home { grid-template-columns: repeat(2, 1fr); } }
