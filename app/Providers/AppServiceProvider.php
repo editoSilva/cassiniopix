@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Betting\BettingProvider;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
@@ -17,7 +18,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Troque o provedor (fake/API real) em config/betting.php
+        $this->app->bind(BettingProvider::class, function ($app) {
+            $provider = config('betting.providers.' . config('betting.provider'));
+
+            return $app->make($provider ?? throw new \RuntimeException('BETTING_PROVIDER inválido: ' . config('betting.provider')));
+        });
     }
 
     /**
