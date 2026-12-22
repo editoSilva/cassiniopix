@@ -59,13 +59,14 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->colors([
                 'danger' => Color::Red,
-                'gray' => Color::Slate,
+                'gray' => Color::Zinc,
                 'info' => Color::Blue,
-                'primary' => Color::Indigo,
+                'primary' => Color::hex('#ED2528'),
                 'success' => Color::Emerald,
                 'warning' => Color::Orange,
             ])
 
+            ->favicon(asset('assets/images/logo_icon.png'))
             ->font('Roboto Condensed')
             ->brandLogo(fn () => view('filament.components.logo'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

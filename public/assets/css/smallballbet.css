@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Small Ball Bet - identidade visual
+   As cores principais (topo, botões, fundo, menu) vêm do banco e podem ser
+   alteradas em /dash > Customização. Aqui ficam só os ajustes da marca.
+   Marca:  vermelho #C62124 -> #ED2528 | grafite #000 -> #545555 | prata #B8BABC -> #FBFBFB
+   ========================================================================== */
+:root {
+    --sbb-red: #ED2528;
+    --sbb-red-dark: #C62124;
+    --sbb-gradient: linear-gradient(100deg, #C62124, #DE2326);
+}
+
+::selection { background: var(--sbb-red-dark); color: #fff; }
+
+/* Barra do topo e menus */
+.navtop-color,
+:is(.dark .navtop-color) { background-color: var(--navtop-color-dark) !important; }
+
+/* Botões vermelhos: texto branco (o build usa preto/cinza) */
+button[class~="bg-[var(--ci-primary-color)]"],
+a[class~="bg-[var(--ci-primary-color)]"],
+.ui-button-blue {
+    background-image: var(--sbb-gradient);
+    color: #fff !important;
+}
+button[class~="bg-[var(--ci-primary-color)]"] :is(span, i, p),
+a[class~="bg-[var(--ci-primary-color)]"] :is(span, i, p),
+.ui-button-blue :is(span, i, p) { color: #fff !important; }
+[class~="hover:bg-[var(--ci-primary-color)]"]:hover { color: #fff !important; }
+
+/* Campos de formulário: foco na cor da marca, sem o azul padrão */
+input:focus, textarea:focus, select:focus {
+    border-color: var(--ci-primary-color) !important;
+    --tw-ring-color: var(--ci-primary-color) !important;
+}
+[type="checkbox"]:checked, [type="radio"]:checked { background-color: var(--ci-primary-color) !important; }
+
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Selo 18+ do rodapé */
+[class~="text-[#03c6fc]"] { color: var(--ci-primary-color) !important; }
+
+/* Topo no celular: logo menor para "Registre-se" e "Entrar" caberem na linha */
+nav.navbar button { white-space: nowrap; }
+@media (max-width: 639px) {
+    nav.navbar img[src*="smallballbet-logo"].h-5 { height: 30px !important; max-width: none; }
+}
+@media (max-width: 379px) {
+    nav.navbar img[src*="smallballbet-logo"].h-5 { height: 25px !important; }
+}

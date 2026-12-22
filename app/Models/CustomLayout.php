@@ -77,6 +77,7 @@ class CustomLayout extends Model
         'menu_lateral',
         'cor_fundo',
         'fundo_icone',
+        'facebook_pixel',
 
         'border_radius',
         'custom_css',
@@ -85,4 +86,16 @@ class CustomLayout extends Model
         'custom_body',
     ];
 
+    /**
+     * IDs de pixel do Facebook/Meta contidos no texto (só números, sem repetir)
+     *
+     * @param string|null $value
+     * @return array
+     */
+    public static function parsePixelIds(?string $value): array
+    {
+        preg_match_all('/(?<!\d)\d{10,20}(?!\d)/', (string) $value, $matches);
+
+        return array_values(array_unique($matches[0]));
+    }
 }

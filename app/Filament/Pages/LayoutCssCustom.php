@@ -78,6 +78,16 @@ class LayoutCssCustom extends Page implements HasForms
     {
         return $form
             ->schema([
+                Section::make('Pixel do Facebook')
+                ->description('Rastreamento de visitas, cadastros e depósitos nos seus anúncios')
+                ->collapsible()
+                ->schema([
+                    TextInput::make('facebook_pixel')
+                    ->label('ID do Pixel')
+                    ->placeholder('Ex.: 123456789012345')
+                    ->helperText('Cole só o número do pixel. Para usar mais de um, separe por vírgula. Deixe vazio para desativar.')
+                    ->maxLength(191),
+                ]),
                 Section::make('Layout Custom')
                 ->description('Personalize a aparência do seu cassino')
                 ->collapsible()
@@ -288,6 +298,20 @@ class LayoutCssCustom extends Page implements HasForms
                     ->send();
                 return;
             }
+
+            $pixel = trim((string) ($this->data['facebook_pixel'] ?? ''));
+            $pixelIds = implode(', ', CustomLayout::parsePixelIds($pixel));
+
+            if($pixel !== '' && ($pixelIds === '' || strlen($pixelIds) > 191)) {
+                Notification::make()
+                    ->title('Pixel inválido')
+                    ->body('Informe só o ID numérico do pixel, com 10 a 20 dígitos.')
+                    ->danger()
+                    ->send();
+                return;
+            }
+
+            $this->data['facebook_pixel'] = $pixelIds ?: null;
 
             $custom = CustomLayout::first();
 

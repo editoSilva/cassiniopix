@@ -88,14 +88,14 @@ CREATE TABLE `banners` (
 --
 
 INSERT INTO `banners` (`id`, `link`, `image`, `type`, `description`, `created_at`, `updated_at`) VALUES
-(8, '/games/play/1190/1879752', '01JNANKYEEM27MVWCWHK9Q5HVV.png', 'home', NULL, '2024-07-01 02:55:17', '2025-03-30 11:05:19'),
-(9, '/games/play/7/1695365', '01JNANN7EP0NNSGVNQN6FYG2WE.png', 'home', NULL, '2024-07-01 02:56:59', '2025-03-30 11:05:30'),
-(10, '/games/play/250/vs20olympgate', '01JNANRAZSYV83YD5WF53GRAQ5.png', 'home', NULL, '2024-07-01 02:57:19', '2025-03-30 11:05:40'),
-(12, '/', '01JQKP1FHNGST2PT35VQ1RVKYV.png', 'carousel', NULL, '2024-07-24 08:47:44', '2025-03-30 11:07:11'),
-(16, '/', '01JNAP0R343RKW3A0EEMCCEQN1.jpg', 'carousel', NULL, '2024-09-23 19:13:28', '2025-03-02 02:42:14'),
-(17, '/', '01JNAP18JB8Q78JB9NN7KYKCA6.jpg', 'carousel', NULL, '2025-03-02 02:42:31', '2025-03-02 02:42:31'),
-(18, '/', '01JNAP1QXK77NK48ZMVFDZ2EVX.jpg', 'carousel', NULL, '2025-03-02 02:42:46', '2025-03-02 02:42:46'),
-(19, '/', '01JNAP24CQ6YEY225XAEF71M1J.jpg', 'carousel', NULL, '2025-03-02 02:42:59', '2025-03-02 02:42:59');
+(8, '/games/play/1190/1879752', 'sbb-top1.png', 'home', NULL, '2024-07-01 02:55:17', '2025-03-30 11:05:19'),
+(9, '/games/play/7/1695365', 'sbb-top2.png', 'home', NULL, '2024-07-01 02:56:59', '2025-03-30 11:05:30'),
+(10, '/games/play/250/vs20olympgate', 'sbb-top3.png', 'home', NULL, '2024-07-01 02:57:19', '2025-03-30 11:05:40'),
+(12, '/', 'sbb-banner-1.jpg', 'carousel', NULL, '2024-07-24 08:47:44', '2025-03-30 11:07:11'),
+(16, '/', 'sbb-banner-2.jpg', 'carousel', NULL, '2024-09-23 19:13:28', '2025-03-02 02:42:14'),
+(17, '/', 'sbb-banner-3.jpg', 'carousel', NULL, '2025-03-02 02:42:31', '2025-03-02 02:42:31'),
+(18, '/', 'sbb-banner-4.jpg', 'carousel', NULL, '2025-03-02 02:42:46', '2025-03-02 02:42:46'),
+(19, '/', 'sbb-banner-5.jpg', 'carousel', NULL, '2025-03-02 02:42:59', '2025-03-02 02:42:59');
 
 -- --------------------------------------------------------
 
@@ -2724,15 +2724,16 @@ CREATE TABLE `custom_layouts` (
   `icone_presente` varchar(20) DEFAULT NULL,
   `menu_lateral` varchar(20) DEFAULT NULL,
   `cor_fundo` varchar(20) DEFAULT NULL,
-  `fundo_icone` varchar(20) DEFAULT NULL
+  `fundo_icone` varchar(20) DEFAULT NULL,
+  `facebook_pixel` varchar(191) DEFAULT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Despejando dados para a tabela `custom_layouts`
 --
 
-INSERT INTO `custom_layouts` (`id`, `font_family_default`, `primary_color`, `primary_opacity_color`, `secundary_color`, `gray_dark_color`, `gray_light_color`, `gray_medium_color`, `gray_over_color`, `title_color`, `text_color`, `sub_text_color`, `placeholder_color`, `background_color`, `background_base`, `background_base_dark`, `carousel_banners`, `carousel_banners_dark`, `sidebar_color`, `sidebar_color_dark`, `navtop_color`, `navtop_color_dark`, `side_menu`, `side_menu_dark`, `input_primary`, `input_primary_dark`, `footer_color`, `footer_color_dark`, `card_color`, `card_color_dark`, `border_radius`, `custom_css`, `custom_js`, `custom_header`, `custom_body`, `created_at`, `updated_at`, `instagram`, `facebook`, `telegram`, `twitter`, `whastapp`, `youtube`, `linkcassino`, `texto_deposito`, `texto_header`, `texto_bonus`, `cc_topo_botao`, `barra_logo`, `icone_presente`, `menu_lateral`, `cor_fundo`, `fundo_icone`) VALUES
-(1, '\'Roboto Condensed\', sans-serif', '#1da639', '#03ad4022', '#0db849', '#3b3b3b', '#c9c9c9', '#676767', '#191A1E', '#ffffff', '#98A7B5', '#656E78', '#4D565E', '#24262B', '#e8e8e8', '#24262B', '#bdbdbd', '#1E2024', '#ffffff', '#191A1E', '#d8d8de', '#24262B', '#828282', '#000000', '#dedede', '#1E2024', '#919191', '#1E2024', '#ababab', '#1E2024', '.25rem', '.screen-button{\ndisplay: none !important;\n}', '', '', '', '2024-01-01 14:36:03', '2025-06-10 23:27:35', 'https://www.instagram.com/', '', 'https://t.me/', '', 'https://chat.whatsapp.com/', '', 'fortuna777.online', '', '💥 Indique um amigo e ganhe R$ 10,00 de saldo REAL para cada amigo que convidar', 'Ganhe R$ 10,00 grátis', '#007fff', '#00004f', '#007fff', '#020d2b', '#020d2b', '#04274a');
+INSERT INTO `custom_layouts` (`id`, `font_family_default`, `primary_color`, `primary_opacity_color`, `secundary_color`, `gray_dark_color`, `gray_light_color`, `gray_medium_color`, `gray_over_color`, `title_color`, `text_color`, `sub_text_color`, `placeholder_color`, `background_color`, `background_base`, `background_base_dark`, `carousel_banners`, `carousel_banners_dark`, `sidebar_color`, `sidebar_color_dark`, `navtop_color`, `navtop_color_dark`, `side_menu`, `side_menu_dark`, `input_primary`, `input_primary_dark`, `footer_color`, `footer_color_dark`, `card_color`, `card_color_dark`, `border_radius`, `custom_css`, `custom_js`, `custom_header`, `custom_body`, `created_at`, `updated_at`, `instagram`, `facebook`, `telegram`, `twitter`, `whastapp`, `youtube`, `linkcassino`, `texto_deposito`, `texto_header`, `texto_bonus`, `cc_topo_botao`, `barra_logo`, `icone_presente`, `menu_lateral`, `cor_fundo`, `fundo_icone`, `facebook_pixel`) VALUES
+(1, '\'Roboto Condensed\', sans-serif', '#ED2528', '#ED252822', '#C62124', '#3b3b3b', '#c9c9c9', '#676767', '#191A1E', '#ffffff', '#98A7B5', '#656E78', '#4D565E', '#24262B', '#e8e8e8', '#24262B', '#bdbdbd', '#1E2024', '#ffffff', '#191A1E', '#d8d8de', '#24262B', '#828282', '#000000', '#dedede', '#1E2024', '#919191', '#1E2024', '#ababab', '#1E2024', '.25rem', '.screen-button{\ndisplay: none !important;\n}', '', '', '', '2024-01-01 14:36:03', '2025-06-10 23:27:35', 'https://www.instagram.com/', '', 'https://t.me/', '', 'https://chat.whatsapp.com/', '', 'smallballbet.com', '', '💥 Indique um amigo e ganhe R$ 10,00 de saldo REAL para cada amigo que convidar', 'Ganhe R$ 10,00 grátis', '#ED2528', '#141416', '#ED2528', '#101012', '#0B0B0C', '#2A1214', NULL);
 
 -- --------------------------------------------------------
 
@@ -2830,10 +2831,10 @@ CREATE TABLE `games` (
 --
 
 INSERT INTO `games` (`id`, `provider_id`, `game_name`, `game_id`, `game_type`, `cover`, `status`, `technology`, `distribution`, `views`, `is_featured`, `show_home`, `created_at`, `updated_at`, `game_code`) VALUES
-(1, 1, 'Fortune Tiger', '126', 'slots', '01JNAPDV1KZW40T2MADY9M0RCH.jpg', '1', 'html5', 'play_fiver', 10729, 1, 0, '2024-05-27 11:25:59', '2025-06-10 23:12:58', '126'),
+(1, 1, 'Fortune Tiger', '126', 'slots', 'sbb-game-fortune-tiger.jpg', '1', 'html5', 'play_fiver', 10729, 1, 0, '2024-05-27 11:25:59', '2025-06-10 23:12:58', '126'),
 (2, 1, 'Fortune Ox', '98', 'slot', 'PlayFiver/Pgsoft/98.png', '1', 'html5', 'play_fiver', 100449, 0, 1, '2024-05-27 11:25:59', '2025-03-06 17:14:40', '98'),
 (3, 1, 'Fortune Mouse', '68', 'slot', 'PlayFiver/Pgsoft/68.png', '1', 'html5', 'play_fiver', 100129, 0, 1, '2024-05-27 11:25:59', '2025-03-06 01:52:08', '68'),
-(4, 1, 'Fortune Rabbit', '1543462', 'slot', '01JNAPN2EVHHBM3VNA9XN2SJMX.png', '1', 'html5', 'play_fiver', 100221, 1, 0, '2024-05-27 11:25:59', '2025-03-06 19:13:40', '1543462'),
+(4, 1, 'Fortune Rabbit', '1543462', 'slot', 'sbb-game-fortune-rabbit.png', '1', 'html5', 'play_fiver', 100221, 1, 0, '2024-05-27 11:25:59', '2025-03-06 19:13:40', '1543462'),
 (5, 1, 'Bikini Paradise', '69', 'slot', 'PlayFiver/Pgsoft/69.png', '1', 'html5', 'play_fiver', 2, 0, 1, '2024-05-27 11:25:59', '2024-09-05 00:49:53', '69'),
 (6, 1, 'Jungle Delight', '40', 'slot', 'PlayFiver/Pgsoft/40.png', '1', 'html5', 'play_fiver', 3, 0, 1, '2024-05-27 11:25:59', '2024-09-26 00:14:23', '40'),
 (7, 1, 'Fortune Dragon', '1695365', 'slot', 'PlayFiver/Pgsoft/1695365.png', '1', 'html5', 'play_fiver', 100232, 0, 1, '2024-05-27 11:25:59', '2025-03-31 13:16:03', '1695365'),
@@ -3078,7 +3079,7 @@ INSERT INTO `games` (`id`, `provider_id`, `game_name`, `game_id`, `game_type`, `
 (247, 2, 'Hot to Burn Hold and Spin', 'vs20hburnhs', 'slot', 'PlayFiver/Pragmatic/vs20hburnhs.png', '1', 'html5', 'play_fiver', 0, 0, 0, '2024-05-27 11:25:59', '2024-05-27 11:27:59', 'vs20hburnhs'),
 (248, 2, 'Empty the Bank', 'vs20emptybank', 'slot', 'PlayFiver/Pragmatic/vs20emptybank.png', '1', 'html5', 'play_fiver', 0, 0, 0, '2024-05-27 11:25:59', '2024-05-27 11:27:59', 'vs20emptybank'),
 (249, 2, 'The Hand of Midas', 'vs20midas', 'slot', 'PlayFiver/Pragmatic/vs20midas.png', '1', 'html5', 'play_fiver', 0, 0, 0, '2024-05-27 11:25:59', '2024-05-27 11:27:59', 'vs20midas'),
-(250, 2, 'Gates of Olympus', 'vs20olympgate', 'slot', '01JNAPEY372WP7ET19GK4G5T1G.png', '1', 'html5', 'play_fiver', 17, 1, 0, '2024-05-27 11:25:59', '2025-03-07 01:23:35', 'vs20olympgate'),
+(250, 2, 'Gates of Olympus', 'vs20olympgate', 'slot', 'sbb-game-gates-of-olympus.png', '1', 'html5', 'play_fiver', 17, 1, 0, '2024-05-27 11:25:59', '2025-03-07 01:23:35', 'vs20olympgate'),
 (251, 2, 'Lucky Lightning', 'vswayslight', 'slot', 'PlayFiver/Pragmatic/vswayslight.png', '1', 'html5', 'play_fiver', 0, 0, 0, '2024-05-27 11:25:59', '2024-05-27 11:27:59', 'vswayslight'),
 (252, 2, 'Vegas Magic', 'vs20vegasmagic', 'slot', 'PlayFiver/Pragmatic/vs20vegasmagic.png', '1', 'html5', 'play_fiver', 0, 0, 0, '2024-05-27 11:25:59', '2024-05-27 11:27:59', 'vs20vegasmagic'),
 (253, 2, 'Fruit Party', 'vs20fruitparty', 'slot', 'PlayFiver/Pragmatic/vs20fruitparty.png', '1', 'html5', 'play_fiver', 0, 0, 0, '2024-05-27 11:25:59', '2024-05-27 11:27:59', 'vs20fruitparty'),
@@ -4005,8 +4006,8 @@ INSERT INTO `games` (`id`, `provider_id`, `game_name`, `game_id`, `game_type`, `
 (1187, 3, 'Mines', '12591', 'slots', '01JM8YC4BRQV9QA6MGKRBZWYW2.png', '1', 'html5', 'play_fiver', 242, 0, 1, '2024-09-30 10:35:33', '2025-03-06 01:52:31', '12591'),
 (1188, 3, 'DICE', '12562', 'Slots', '01JM8YN9BCEW3XAW64XFRKPR3P.webp', '1', 'html5', 'play_fiver', 4, 0, 1, '2024-09-30 13:00:39', '2025-03-06 22:09:20', '12562'),
 (1189, 3, 'Plinko', '12560', 'Slots', '01JM8YNPNWQA8XTWMSQ6SC23Z5.webp', '1', 'html5', 'play_fiver', 0, 0, 1, '2024-09-30 13:08:20', '2025-02-17 00:19:18', '12560'),
-(1190, 1, 'Fortune Snake', '1879752', 'slot', '01JNAPMFHQCGQ6DSJM9R4HJQ79.jpg', '1', 'html5', 'play_fiver', 7, 1, 0, '2025-03-02 02:39:38', '2025-03-31 13:30:57', '1879752'),
-(1191, 2, 'Zeus vs Hades - Gods of War', 'vs15godsofwar', 'slot', '01JNAPHH1ZZ2ST0F4J86WCJC89.jpg', '1', 'html5', 'play_fiver', 2, 1, 0, '2025-03-02 02:51:24', '2025-03-31 13:39:02', 'vs15godsofwar');
+(1190, 1, 'Fortune Snake', '1879752', 'slot', 'sbb-game-fortune-snake.jpg', '1', 'html5', 'play_fiver', 7, 1, 0, '2025-03-02 02:39:38', '2025-03-31 13:30:57', '1879752'),
+(1191, 2, 'Zeus vs Hades - Gods of War', 'vs15godsofwar', 'slot', 'sbb-game-zeus-vs-hades.jpg', '1', 'html5', 'play_fiver', 2, 1, 0, '2025-03-02 02:51:24', '2025-03-31 13:39:02', 'vs15godsofwar');
 
 -- --------------------------------------------------------
 
@@ -4776,7 +4777,7 @@ CREATE TABLE `settings` (
 --
 
 INSERT INTO `settings` (`id`, `software_name`, `software_description`, `software_favicon`, `software_logo_white`, `software_logo_black`, `software_background`, `currency_code`, `decimal_format`, `currency_position`, `revshare_percentage`, `ngr_percent`, `soccer_percentage`, `prefix`, `storage`, `initial_bonus`, `min_deposit`, `max_deposit`, `min_withdrawal`, `max_withdrawal`, `rollover`, `rollover_deposit`, `suitpay_is_enable`, `stripe_is_enable`, `bspay_is_enable`, `sharkpay_is_enable`, `turn_on_football`, `revshare_reverse`, `bonus_vip`, `activate_vip_bonus`, `updated_at`, `maintenance_mode`, `withdrawal_limit`, `withdrawal_period`, `disable_spin`, `perc_sub_lv1`, `perc_sub_lv2`, `perc_sub_lv3`, `disable_rollover`, `rollover_protection`, `cpa_baseline`, `cpa_value`, `mercadopago_is_enable`, `digitopay_is_enable`) VALUES
-(1, 'Cassinopix', '- Plataforma de Apostas | Slots e Cassino Online |Autorizada.', 'uploads/03Wu02ZKmbMdS8S1KV2cpGI3ZgWDMWCgqqgtwcfY.png', 'uploads/uHHtYswechbkvT1TrmGhheFZM985cYIN5Qr1Nqg8.png', 'uploads/TyVzvl1J4snM0DJhi0AbWkFr1WXkEWZlarZARI9d.png', '[]', 'BRL', 'dot', 'left', 30, 27, 30, 'R$', 'local', 10, 2.00, 10000.00, 20.00, 200.00, 10, 2, 1, 1, 1, 1, 0, 0, 0, 0, '2025-08-21 17:22:39', 0, 10, 'daily', 1, 30, 15, 10, 0, 10, 25.00, 10.00, 0, 1);
+(1, 'Small Ball Bet', 'Slots, Cassino ao Vivo e Esportes', 'uploads/smallballbet-favicon.png', 'uploads/smallballbet-logo-white.png', 'uploads/smallballbet-logo-black.png', '[]', 'BRL', 'dot', 'left', 30, 27, 30, 'R$', 'local', 10, 2.00, 10000.00, 20.00, 200.00, 10, 2, 1, 1, 1, 1, 0, 0, 0, 0, '2025-08-21 17:22:39', 0, 10, 'daily', 1, 30, 15, 10, 0, 10, 25.00, 10.00, 0, 1);
 
 -- --------------------------------------------------------
 

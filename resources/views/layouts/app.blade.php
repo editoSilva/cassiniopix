@@ -6,7 +6,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no, shrink-to-fit=no">
 	<title>Casa de Apostas Online | {{ env('APP_NAME') }}</title>
 	<meta name="mobile-web-app-capable" content="yes">
-	<meta name="theme-color" content="#0474cc">
+	<meta name="theme-color" content="{{ \Helper::getCustom()['barra_logo'] ?? '#141416' }}">
 	<meta name="apple-mobile-web-app-title" content="{{ env('APP_NAME') }}">
 	<meta name="description" content="Aposte com confiança no melhor site de apostas esportivas. No {{ env('APP_NAME') }}, você encontra promoções exclusivas, análises profissionais e suporte premium 24 horas 7 dias por semana. Comece a ganhar hoje!">
 	<meta name="og:title" content="Aposta Online | Jogos Incríveis e Saques Imediatos | {{ env('APP_NAME') }}">
@@ -15,6 +15,7 @@
 	<meta name="og:description" content="Aposte com confiança no melhor site de apostas esportivas. No {{ env('APP_NAME') }}, você encontra promoções exclusivas, análises profissionais e suporte premium 24 horas 7 dias por semana. Comece a ganhar hoje!">
 	<meta name="build-version" content="multi-app">
 	<link rel="icon" type="image/png" href="{{ asset('assets/images/logo_icon.png') }}">
+	<link rel="apple-touch-icon" href="{{ asset('assets/images/apple-touch-icon.png') }}">
 	<link rel="stylesheet" href="{{ asset('assets/css/fontawesome.min.css') }}">
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 	<!-- CSRF Token -->
@@ -22,7 +23,9 @@
 
 
 
-<!-- Meta Pixel Code -->
+<!-- Meta Pixel: IDs definidos em /dash > Customização > Pixel do Facebook -->
+@php $pixelIds = \App\Models\CustomLayout::parsePixelIds($custom['facebook_pixel'] ?? null) @endphp
+@if(count($pixelIds))
 <script>
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -32,32 +35,20 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '898307728724340');
+@foreach($pixelIds as $pixelId)
+fbq('init', '{{ $pixelId }}');
+@endforeach
 fbq('track', 'PageView');
 </script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=898307728724340&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->
-
-
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2346352762227425');
-fbq('track', 'PageView');
-</script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=2346352762227425&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->
+<noscript>
+@foreach($pixelIds as $pixelId)
+<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={{ $pixelId }}&ev=PageView&noscript=1"/>
+@endforeach
+</noscript>
+@else
+<script>window.fbq = window.fbq || function () {}; /* sem pixel configurado */</script>
+@endif
+<!-- Fim Meta Pixel -->
 
 <!-- Eventos fb -->
 <!-- Código JavaScript para disparar eventos no clique -->
@@ -236,11 +227,33 @@ document.addEventListener('DOMContentLoaded', () => {
 		:is(.dark .bg-base) {
 		    background-color: {{ $custom['cor_fundo'] }}; /* Cor de fundo do site*/
 		    }
-	</style> @if(!empty($custom['custom_css'])) <style>
+	</style>
+	@php
+		$__logoSetting = \Helper::getSetting() ?? [];
+		$__logoFiles = array_filter([
+			$__logoSetting['software_logo_white'] ?? null,
+			$__logoSetting['software_logo_black'] ?? null,
+		], fn ($f) => is_string($f) && $f !== '');
+		$__logoSel = fn ($extra = '') => implode(',', array_map(fn ($f) => 'img[src$="' . e($f) . '"]' . $extra, $__logoFiles));
+	@endphp
+	@if(count($__logoFiles))
+	<style>
+		/* Logos proporcionais: altura fixa, largura automática, sem distorcer */
+		{!! $__logoSel() !!} {
+		    width: auto !important;
+		    max-width: 100%;
+		    object-fit: contain;
+		}
+		{!! $__logoSel('.h-5') !!} { height: 40px !important; }   /* topo no celular */
+		{!! $__logoSel('.h-8') !!} { height: 52px !important; }   /* topo no desktop / menu */
+		{!! $__logoSel('.h-10') !!} { height: 72px !important; }  /* modais (login, cadastro...) */
+	</style>
+	@endif @if(!empty($custom['custom_css'])) <style>
 		{
 		    ! ! $custom['custom_css'] ! !
 		}
 	</style> @endif @vite(['resources/css/app.css', 'resources/js/app.js'])
+	<link rel="stylesheet" href="{{ asset('assets/css/smallballbet.css') }}?v={{ @filemtime(public_path('assets/css/smallballbet.css')) }}">
 </head>
 
 <body color-theme="dark" class="text-gray-800 bg-base dark:text-gray-300 ">
@@ -264,8 +277,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		const custom = {
 		    "id": 1,
 		    "font_family_default": "'Roboto Condensed', sans-serif",
-		    "primary_color": "#FFC000",
-		    "primary_opacity_color": "#2c2e2c",
+		    "primary_color": "{{ $custom['cc_topo_botao'] }}",
+		    "primary_opacity_color": "{{ $custom['fundo_icone'] }}",
 		    "secundary_color": "#0c0c0c",
 		    "gray_dark_color": "#0c0c0c",
 		    "gray_light_color": "#0c0c0c",

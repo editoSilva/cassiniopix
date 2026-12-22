@@ -34,8 +34,10 @@ class AffiliatePanelProvider extends PanelProvider
             ->path('affiliate')
             ->login()
             ->colors([
-                'primary' => Color::Amber,
+                'gray' => Color::Zinc,
+                'primary' => Color::hex('#ED2528'),
             ])
+            ->favicon(asset('assets/images/logo_icon.png'))
             ->font('Roboto Condensed')
             ->brandLogo(fn () => view('filament.components.logo'))
             ->discoverResources(in: app_path('Filament/Affiliate/Resources'), for: 'App\\Filament\\Affiliate\\Resources')
