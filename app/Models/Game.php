@@ -35,7 +35,8 @@ class Game extends Model
         'status',
         'views',
         'is_featured',
-        'show_home'
+        'show_home',
+        'original'
     ];
 
     protected $appends = ['hasFavorite', 'totalFavorites', 'hasLike', 'totalLikes', 'dateHumanReadable', 'createdAt' ];

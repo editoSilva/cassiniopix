@@ -222,6 +222,9 @@ class Core
                                     $totalPay = ($wallet->balance_bonus + $win); /// pegou o bonus e somou com o ganho
                                     $wallet->increment('balance_withdrawal', $totalPay); /// converteu em saldo de saque
                                     $wallet->update(['balance_bonus' => 0]); /// zerou o bonus
+                                }else{
+                                    /// ainda na proteção de rodadas: o ganho continua no bônus
+                                    $wallet->increment('balance_bonus', $win);
                                 }
                             }
                         }

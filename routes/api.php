@@ -119,6 +119,3 @@ Route::prefix('spin')
     Route::get('teste-games', function() {
         return Cache::get('opem-game');
     });
-
-
-    Route::post('/trbplay/webhook', [GameController::class, 'webhookTrbPlay']);

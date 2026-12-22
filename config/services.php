@@ -84,6 +84,10 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT'),
     ],
 
+    'playfiver' => [
+        'url' => env('PLAYFIVER_URL', 'https://api.playfivers.com'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Payment Gateways

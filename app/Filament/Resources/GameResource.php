@@ -97,8 +97,9 @@ class GameResource extends Resource
                             ->placeholder('Carregue a capa do jogo')
                             ->image()
                             ->columnSpanFull()
-                            ->helperText('Tamanho recomendado para a capa é de 300x350')
-                            ->required(),
+                            ->helperText('Tamanho recomendado para a capa é de 300x350. Deixe vazio para manter a capa atual')
+                            ->required(fn (string $operation): bool => $operation === 'create')
+                            ->dehydrated(fn ($state): bool => filled($state)),
                     ]),
                     Forms\Components\Group::make()
                     ->schema([
@@ -134,6 +135,7 @@ class GameResource extends Resource
             ->columns([
                 Tables\Columns\ImageColumn::make('cover')
                 ->label('Capa')
+                ->checkFileExistence(false)
                 //->disk('media')
                 ,
                 Tables\Columns\TextColumn::make('provider.name')

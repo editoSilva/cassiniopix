@@ -11,12 +11,11 @@ use App\Models\Gateway;
 use App\Models\Provider;
 use App\Models\Wallet;
 use App\Traits\Providers\PlayFiverTrait;
-use App\Traits\Providers\TrbPlayTrait;
 use Illuminate\Http\Request;
 
 class GameController extends Controller
 {
-    use PlayFiverTrait, TrbPlayTrait;
+    use PlayFiverTrait;
 
     /**
      * @dev victormsalatiel
@@ -157,10 +156,18 @@ class GameController extends Controller
 
             switch ($game->distribution) {
                 case 'play_fiver':
-                    $playfiver = self::gameLaunchIgt($game->game_id);
+                    if (!auth('api')->check()) {
+                        return response()->json(['error' => 'Faça login para jogar', 'status' => false], 401);
+                    }
+
+                    $gameUrl = self::playFiverLaunch($game, auth('api')->user());
+                    if (empty($gameUrl)) {
+                        return response()->json(['error' => 'Jogo indisponível no momento', 'status' => false], 400);
+                    }
+
                     return response()->json([
                         'game' => $game,
-                        'gameUrl' => $playfiver['launch_url'],
+                        'gameUrl' => $gameUrl,
                         'token' => $token
                     ]);
             }
@@ -208,10 +215,6 @@ class GameController extends Controller
         return self::webhookPlayFiverAPI($request);
     }
 
-    public function webhookTrbPlay(Request $request)
-    {
-        return self::webhookIgt($request);
-    }
 
 
 }

@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Filament\Pages;
-use Illuminate\Support\HtmlString;
 use App\Models\GamesKey;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
@@ -35,7 +34,7 @@ class GamesKeyPage extends Page implements HasForms
         $gamesKey = GamesKey::first();
         if (!empty($gamesKey)) {
             $this->setting = $gamesKey;
-            $this->form->fill($this->setting->toArray());
+            $this->form->fill($this->setting->only(['playfiver_code', 'playfiver_rtp']));
         } else {
             $this->form->fill();
         }
@@ -46,33 +45,32 @@ class GamesKeyPage extends Page implements HasForms
         return $form
             ->schema([
                 Section::make('API')
-                    ->description(new HtmlString('
-                        <div style="display: flex; align-items: center;">
-                          
-                        </div>
-                    '))
+                    ->description('Chaves do seu agente na PlayFiver. O token e o secret atuais não são exibidos: deixe em branco para manter.')
                     ->schema([
-          //              TextInput::make('playfiver_url')
-           //                 ->label('URL')
-           //                 ->placeholder('Digite aqui a URL')
-        //                    ->maxLength(191),
-                        TextInput::make('playfiver_secret')
-                            ->label('Agent Secret')
-                            ->placeholder('Digite aqui o código secreto do agente')
-                            ->maxLength(191),
                         TextInput::make('playfiver_code')
                             ->label('Agent Code')
                             ->placeholder('Digite aqui o código do agente')
                             ->maxLength(191),
                         TextInput::make('playfiver_token')
                             ->label('Agent Token')
-                            ->placeholder('Digite aqui o token do agente')
+                            ->placeholder(fn () => GamesKey::first()?->playfiver_token ? 'Já cadastrado' : 'Digite aqui o token do agente')
+                            ->password()
+                            ->autocomplete('new-password')
+                            ->dehydrateStateUsing(fn (?string $state) => trim((string) $state))
+                            ->dehydrated(fn (?string $state) => filled($state))
+                            ->maxLength(191),
+                        TextInput::make('playfiver_secret')
+                            ->label('Agent Secret')
+                            ->placeholder(fn () => GamesKey::first()?->playfiver_secret ? 'Já cadastrado' : 'Digite aqui o secret do agente')
+                            ->password()
+                            ->autocomplete('new-password')
+                            ->dehydrateStateUsing(fn (?string $state) => trim((string) $state))
+                            ->dehydrated(fn (?string $state) => filled($state))
                             ->maxLength(191),
                         TextInput::make('playfiver_rtp')
-                            ->label('RTP dos usuário 10 a 95')
-                            ->placeholder('Digite aqui RTP dos usuário de 10 a 99 Padrão 50')
-                            ->maxLength(2)
-                            ->rules(['required', 'integer', 'between:10,97', 'regex:/^\d+$/']),
+                            ->label('RTP dos usuários (10 a 95)')
+                            ->placeholder('Digite o RTP dos usuários, de 10 a 95')
+                            ->rules(['required', 'integer', 'between:10,95', 'regex:/^\d+$/']),
                     ])->columns(2),
             ])
             ->statePath('data');
@@ -90,9 +88,10 @@ class GamesKeyPage extends Page implements HasForms
                 return;
             }
 
+            $data = $this->form->getState();
             $setting = GamesKey::first();
             if (!empty($setting)) {
-                if ($setting->update($this->data)) {
+                if ($setting->update($data)) {
                     Notification::make()
                         ->title('Chaves Alteradas')
                         ->body('Suas chaves foram alteradas com sucesso!')
@@ -100,7 +99,7 @@ class GamesKeyPage extends Page implements HasForms
                         ->send();
                 }
             } else {
-                if (GamesKey::create($this->data)) {
+                if (GamesKey::create($data)) {
                     Notification::make()
                         ->title('Chaves Criadas')
                         ->body('Suas chaves foram criadas com sucesso!')
