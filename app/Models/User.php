@@ -46,6 +46,8 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
         'affiliate_cpa',
         'affiliate_baseline',
         'is_demo_agent',
+        'team_level',
+        'team_parent_id',
         'is_admin',
         'language',
         'role_id',
@@ -110,6 +112,31 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
     }
 
     /**
+     * Superior na equipe (Chefe, Gerente ou Sub)
+     * @return BelongsTo
+     */
+    public function teamParent(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'team_parent_id');
+    }
+
+    /**
+     * @return HasMany
+     */
+    public function levelCommissions(): HasMany
+    {
+        return $this->hasMany(LevelCommission::class);
+    }
+
+    /**
+     * @return HasMany
+     */
+    public function levelPayments(): HasMany
+    {
+        return $this->hasMany(LevelPayment::class);
+    }
+
+    /**
      * @return HasOne
      */
     public function wallet(): HasOne
@@ -123,6 +150,26 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'model_has_roles', 'model_id', 'role_id');
+    }
+
+    /**
+     * Dá ou retira o acesso de administrador (/dash)
+     * @param bool $admin
+     * @return void
+     */
+    public function setAdmin(bool $admin): void
+    {
+        $row = [
+            'role_id' => Role::where('name', 'admin')->where('guard_name', 'web')->value('id'),
+            'model_type' => self::class,
+            'model_id' => $this->id,
+        ];
+
+        $admin
+            ? \DB::table('model_has_roles')->updateOrInsert($row)
+            : \DB::table('model_has_roles')->where($row)->delete();
+
+        $this->unsetRelation('roles');
     }
 
     /**

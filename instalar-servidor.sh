@@ -118,6 +118,7 @@ else
 fi
 
 docker compose exec -T app php artisan optimize:clear || true
+docker compose exec -T app php artisan migrate --force || echo "!! O banco não terminou de atualizar. Rode: docker compose exec app php artisan migrate --force"
 
 echo ""
 echo "=============================================="

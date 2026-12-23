@@ -72,6 +72,11 @@ class Setting extends Model
         'perc_sub_lv2',
         'perc_sub_lv3',
 
+        /// níveis acima dos afiliados
+        'perc_chefe',
+        'perc_gerente',
+        'perc_sub',
+
         /// campos do rollover
         'rollover',
         'rollover_deposit',

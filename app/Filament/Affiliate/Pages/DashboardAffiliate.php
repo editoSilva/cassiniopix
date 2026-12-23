@@ -5,6 +5,7 @@ namespace App\Filament\Affiliate\Pages;
 use App\Filament\Affiliate\Widgets\AffiliateChart;
 use App\Filament\Affiliate\Widgets\AffiliateWidgets;
 use App\Filament\Affiliate\Widgets\LatestAdminComissions;
+use App\Filament\Affiliate\Widgets\LevelWidgets;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Form;
 use Filament\Pages\Dashboard\Actions\FilterAction;
@@ -74,6 +75,7 @@ class DashboardAffiliate extends \Filament\Pages\Dashboard
     public function getWidgets(): array
     {
         return [
+            LevelWidgets::class,
             AffiliateWidgets::class,
             AffiliateChart::class,
             LatestAdminComissions::class,

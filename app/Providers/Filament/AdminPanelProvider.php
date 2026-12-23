@@ -8,6 +8,7 @@ use App\Filament\Pages\SuitPayPaymentPage;
 use App\Filament\Pages\GamesKeyPage;
 use App\Filament\Pages\GatewayPage;
 use App\Filament\Pages\LayoutCssCustom;
+use App\Filament\Pages\LevelCommissionsPage;
 use App\Filament\Pages\SettingMailPage;
 use App\Filament\Pages\SettingSpin;
 use App\Filament\Resources\AffiliateWithdrawResource;
@@ -145,6 +146,11 @@ class AdminPanelProvider extends PanelProvider
                             ->items([
                                 ...UserResource::getNavigationItems(),
                                 ...WalletResource::getNavigationItems(),
+                                NavigationItem::make('level_commissions')
+                                    ->icon('heroicon-o-trophy')
+                                    ->label(fn (): string => 'Chefes, Gerentes e Subs')
+                                    ->url(fn (): string => LevelCommissionsPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.comissoes-niveis')),
                                 NavigationItem::make('withdraw_affiliates')
                                 ->icon('heroicon-o-banknotes')
                                 ->label(fn (): string => 'Saques de Afiliados')

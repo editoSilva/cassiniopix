@@ -8,6 +8,7 @@ use App\Models\GamesKey;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Services\Affiliates\TeamLevels;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,7 +158,7 @@ trait PlayFiverTrait
 
         $type = $win > 0 ? 'win' : 'bet';
 
-        Order::create([
+        $order = Order::create([
             'user_id' => $user->id,
             'session_id' => $roundId,
             'transaction_id' => $txnId,
@@ -175,6 +176,9 @@ trait PlayFiverTrait
 
         // Credita o ganho, aplica rollover e comissão de afiliado
         Helper::generateGameHistory($user->id, $type, $win, $bet, $source, $txnId);
+
+        // Chefe, Gerente e Sub: percentual do lucro da casa na rodada
+        TeamLevels::record($user, $order, $bet - $win);
 
         return self::playFiverReply('', self::playFiverBalance($wallet->fresh()));
     }
@@ -205,6 +209,7 @@ trait PlayFiverTrait
 
         $order->update(['refunded' => 1]);
         $wallet->increment($order->type_money, $amount);
+        TeamLevels::refund($order, $amount);
 
         return self::playFiverReply('', self::playFiverBalance($wallet->fresh()));
     }

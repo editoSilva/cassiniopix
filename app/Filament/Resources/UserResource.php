@@ -5,10 +5,12 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\Widgets\UserOverview;
 use App\Models\User;
+use App\Services\Affiliates\TeamLevels;
 use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Filters\Filter;
@@ -160,6 +162,27 @@ class UserResource extends Resource
                             ->required()
                             ->numeric(),
                     ])->columns(4),
+                Forms\Components\Section::make('Equipe')
+                    ->description('Chefe > Gerente > Sub > Afiliado. Para colocar um afiliado na equipe, deixe o nível vazio e escolha só o superior.')
+                    ->schema([
+                        Forms\Components\Select::make('team_level')
+                            ->label('Nível')
+                            ->placeholder('Nenhum (afiliado ou jogador)')
+                            ->options(array_reverse(TeamLevels::LEVELS))
+                            ->live()
+                            ->afterStateUpdated(fn (Forms\Set $set) => $set('team_parent_id', null)),
+                        Forms\Components\Select::make('team_parent_id')
+                            ->label('Superior')
+                            ->placeholder('Nenhum')
+                            ->options(fn (Forms\Get $get, ?User $record) => User::query()
+                                ->whereIn('team_level', TeamLevels::levelsAbove($get('team_level')))
+                                ->when($record, fn ($query) => $query->whereKeyNot($record->id))
+                                ->get(['id', 'name', 'team_level'])
+                                ->mapWithKeys(fn (User $user) => [$user->id => $user->name . ' (' . TeamLevels::LEVELS[$user->team_level] . ')']))
+                            ->searchable()
+                            ->disabled(fn (Forms\Get $get) => $get('team_level') === 'chefe')
+                            ->dehydrated(),
+                    ])->columns(2),
                 Forms\Components\Section::make()
                 ->schema([
                     Forms\Components\Toggle::make('banned')
@@ -185,12 +208,24 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('roles'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('email')
                     ->searchable(),
+                Tables\Columns\IconColumn::make('is_site_admin')
+                    ->label('Admin')
+                    ->state(fn (User $record): bool => $record->hasRole('admin'))
+                    ->boolean()
+                    ->falseIcon('heroicon-o-minus')
+                    ->falseColor('gray'),
+                Tables\Columns\TextColumn::make('team_level')
+                    ->label('Nível')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => TeamLevels::LEVELS[$state] ?? $state)
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('wallet.total_balance')
                     ->label('Saldo')
                     ->money('BRL'),
@@ -250,6 +285,31 @@ class UserResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make(),
+                    Tables\Actions\Action::make('make_admin')
+                        ->label('Tornar admin')
+                        ->icon('heroicon-o-shield-check')
+                        ->color('warning')
+                        ->hidden(fn (User $record): bool => $record->hasRole('admin'))
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (User $record): string => 'Tornar ' . $record->name . ' admin?')
+                        ->modalDescription(fn (User $record): string => $record->email . ' terá acesso total ao painel: usuários, saldos, saques, chaves e configurações.')
+                        ->action(function (User $record) {
+                            $record->setAdmin(true);
+                            Notification::make()->title($record->name . ' agora é admin')->success()->send();
+                        }),
+                    // Ninguém remove a si mesmo, então sempre sobra pelo menos um admin
+                    Tables\Actions\Action::make('remove_admin')
+                        ->label('Remover admin')
+                        ->icon('heroicon-o-shield-exclamation')
+                        ->color('danger')
+                        ->visible(fn (User $record): bool => $record->hasRole('admin') && $record->id !== auth()->id())
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (User $record): string => 'Remover ' . $record->name . ' dos admins?')
+                        ->modalDescription('A conta continua existindo, mas perde o acesso ao painel /dash.')
+                        ->action(function (User $record) {
+                            $record->setAdmin(false);
+                            Notification::make()->title($record->name . ' não é mais admin')->success()->send();
+                        }),
                 ]),
             ])
             ->bulkActions([

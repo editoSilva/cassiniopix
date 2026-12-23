@@ -102,6 +102,12 @@ class SettingResource extends Resource
                     ->isActiveWhen(function () {
                         return request()->routeIs(static::getRouteBaseName() . '.affiliate');
                     }),
+                PageNavigationItem::make('Níveis')
+                    ->translateLabel()
+                    ->url(static::getUrl('levels', ['record' => $record->id]))->icon('heroicon-o-trophy')
+                    ->isActiveWhen(function () {
+                        return request()->routeIs(static::getRouteBaseName() . '.levels');
+                    }),
             ]);
     }
 
@@ -169,6 +175,7 @@ class SettingResource extends Resource
             'fee' => Pages\FeeSetting::route('/fee/{record}'),
             'payment' => Pages\PaymentSetting::route('/payment/{record}'),
             'affiliate' => Pages\AffiliatePage::route('/affiliate/{record}'),
+            'levels' => Pages\LevelSetting::route('/levels/{record}'),
             'gateway' => Pages\GatewayPage::route('/gateway/{record}'),
         ];
     }
