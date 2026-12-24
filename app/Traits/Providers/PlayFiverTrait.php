@@ -45,7 +45,7 @@ trait PlayFiverTrait
             'user_code' => $user->email,
             'game_code' => $game->game_id,
             'provider' => $game->provider->code,
-            'game_original' => (bool) $game->original,
+            'game_original' => (bool) false,
             'user_balance' => self::playFiverBalance($wallet),
             'lang' => 'pt',
         ];
