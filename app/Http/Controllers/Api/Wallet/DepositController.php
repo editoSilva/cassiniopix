@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Services\Gateways\DigitoPayException;
 use App\Services\Gateways\DigitoPayService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class DepositController extends Controller
@@ -32,8 +33,10 @@ class DepositController extends Controller
         try {
             $charge = $digitoPay->createDeposit(auth('api')->user(), round((float) $request->amount, 2), $request->cpf);
         } catch (DigitoPayException $e) {
-            // O detalhe técnico fica no log
-            return response()->json(['error' => 'Não foi possível gerar o Pix agora. Tente novamente em instantes.'], 502);
+            Log::error('DigitoPay: Pix do depósito não gerado', ['motivo' => $e->getMessage()]);
+
+            // Não usar 502/504: o Cloudflare troca a resposta pela página de erro dele e a mensagem se perde
+            return response()->json(['error' => 'Não foi possível gerar o Pix agora. Tente novamente em instantes.'], 400);
         }
 
         return response()->json(['status' => true] + $charge);
