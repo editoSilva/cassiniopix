@@ -43,7 +43,7 @@ class Provider extends Model
         return $this->hasMany(Game::class, 'provider_id', 'id')
             ->orderBy('views', 'desc')
             ->where('show_home', 1)
-            ->where('status', 1)
+            ->available()
             ;
     }
 

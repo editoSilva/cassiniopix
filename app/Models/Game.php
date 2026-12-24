@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,6 +39,18 @@ class Game extends Model
         'show_home',
         'original'
     ];
+
+    /**
+     * Jogos que o jogador pode ver e abrir: ativos e de um tipo (clone ou oficial) ligado no painel
+     */
+    public function scopeAvailable(Builder $query): void
+    {
+        $keys = GamesKey::first();
+
+        $query->where('games.status', 1)
+            ->when($keys && !$keys->clones_enabled, fn (Builder $query) => $query->where('games.original', 1))
+            ->when($keys && !$keys->originals_enabled, fn (Builder $query) => $query->where('games.original', 0));
+    }
 
     protected $appends = ['hasFavorite', 'totalFavorites', 'hasLike', 'totalLikes', 'dateHumanReadable', 'createdAt' ];
 

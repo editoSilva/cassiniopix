@@ -29,8 +29,14 @@ class GamesKey extends Model
         'playfiver_rtp',
         'playfiver_secret',
         'playfiver_code',
-        'playfiver_token'
+        'playfiver_token',
+        'clones_enabled',
+        'originals_enabled',
+    ];
 
+    protected $casts = [
+        'clones_enabled' => 'boolean',
+        'originals_enabled' => 'boolean',
     ];
 
     protected $hidden = array('updated_at');

@@ -40,7 +40,7 @@ class GameController extends Controller
     {
         $featured_games = Game::with(['provider'])
             ->where('is_featured', 1)
-            ->where('status', 1)
+            ->available()
             ->get();
 
         return response()->json(['featured_games' => $featured_games]);
@@ -139,7 +139,7 @@ class GameController extends Controller
      */
     public function show(string $id)
     {
-        $game = Game::with(['categories', 'provider'])->whereStatus(1)->find($id);
+        $game = Game::with(['categories', 'provider'])->available()->find($id);
         if (!empty($game)) {
             $wallet = null;
             $token = null;
@@ -201,7 +201,7 @@ class GameController extends Controller
         }
 
         $games = $query
-            ->where('status', 1)
+            ->available()
             ->paginate(12)->appends(request()->query());
 
         return response()->json(['games' => $games]);

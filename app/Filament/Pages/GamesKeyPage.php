@@ -2,14 +2,17 @@
 
 namespace App\Filament\Pages;
 use App\Models\GamesKey;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Artisan;
 
 class GamesKeyPage extends Page implements HasForms
 {
@@ -34,9 +37,9 @@ class GamesKeyPage extends Page implements HasForms
         $gamesKey = GamesKey::first();
         if (!empty($gamesKey)) {
             $this->setting = $gamesKey;
-            $this->form->fill($this->setting->only(['playfiver_code', 'playfiver_rtp']));
+            $this->form->fill($this->setting->only(['playfiver_code', 'playfiver_rtp', 'clones_enabled', 'originals_enabled']));
         } else {
-            $this->form->fill();
+            $this->form->fill(['clones_enabled' => true, 'originals_enabled' => true]);
         }
     }
 
@@ -72,8 +75,38 @@ class GamesKeyPage extends Page implements HasForms
                             ->placeholder('Digite o RTP dos usuários, de 10 a 95')
                             ->rules(['required', 'integer', 'between:10,95', 'regex:/^\d+$/']),
                     ])->columns(2),
+                Section::make('Tipos de jogos no site')
+                    ->description('Desligar esconde os jogos e impede que sejam abertos. O status de cada jogo não muda, então ao ligar de novo tudo volta como estava.')
+                    ->schema([
+                        Toggle::make('clones_enabled')
+                            ->label('Jogos clones')
+                            ->helperText('Usam a "Carteira PlayFiver (Slots)". São cópias não licenciadas: confirme com seu jurídico.'),
+                        Toggle::make('originals_enabled')
+                            ->label('Jogos oficiais')
+                            ->helperText('Provedores "OFICIAL". Usam as carteiras oficiais, cada uma com crédito próprio.'),
+                    ])->columns(2),
             ])
             ->statePath('data');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('sync')
+                ->label('Buscar jogos na PlayFiver')
+                ->icon('heroicon-o-arrow-path')
+                ->requiresConfirmation()
+                ->modalDescription('Atualiza os jogos cadastrados e, se os clones estiverem ligados, adiciona os clones novos. Jogos que saíram do catálogo são desativados. Salve as opções antes. Pode levar alguns minutos.')
+                ->action(function () {
+                    set_time_limit(300);
+                    $ok = Artisan::call('playfiver:sync') === 0;
+                    Notification::make()
+                        ->title($ok ? 'Jogos atualizados' : 'Não foi possível buscar os jogos')
+                        ->body(trim(Artisan::output()))
+                        ->status($ok ? 'success' : 'danger')
+                        ->send();
+                }),
+        ];
     }
 
     public function submit(): void

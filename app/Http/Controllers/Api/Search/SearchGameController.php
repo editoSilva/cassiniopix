@@ -20,7 +20,7 @@ class SearchGameController extends Controller
             $query->whereLike(['game_code', 'game_name', 'game_id', 'description', 'distribution', 'provider.name'], $request->searchTerm);
         }
 
-        $query->where('status', 1);
+        $query->available();
         $games = $query->orderBy('views', 'desc')->paginate(12)->appends(request()->query());
 
         return response()->json(['games' => $games]);

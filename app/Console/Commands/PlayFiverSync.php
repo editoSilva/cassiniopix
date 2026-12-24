@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Game;
+use App\Models\GamesKey;
 use App\Models\Provider;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -93,8 +94,10 @@ class PlayFiverSync extends Command
         }
 
         if (!$this->option('somente-existentes')) {
+            // Com os clones desligados no painel, não busca clones novos
+            $clonesEnabled = GamesKey::first()?->clones_enabled ?? true;
             foreach ($catalog as $key => $item) {
-                if (isset($used[$key]) || !$item['status'] || ($item['original'] && !$this->option('oficiais'))) {
+                if (isset($used[$key]) || !$item['status'] || ($item['original'] ? !$this->option('oficiais') : !$clonesEnabled)) {
                     continue;
                 }
                 if (!in_array('BRL', $item['currency'] ?? [], true)) {
