@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Models\Gateway;
+use App\Services\Gateways\DigitoPayClient;
+use App\Services\Gateways\DigitoPayException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
@@ -43,7 +45,11 @@ class GatewayPage extends Page
         $gateway = Gateway::first();
         if(!empty($gateway)) {
             $this->setting = $gateway;
-            $this->form->fill($this->setting->toArray());
+            $data = $this->setting->toArray();
+            if(!$gateway->digitoPayIsConfigured()) {
+                $data['digitopay_cliente_id'] = $data['digitopay_cliente_secret'] = null;
+            }
+            $this->form->fill($data);
         } else {
             $this->form->fill();
         }
@@ -57,8 +63,27 @@ class GatewayPage extends Page
     {
         return $form
             ->schema([
-                Section::make('SilverPay crie sua conta gratuitamente .')
-                    ->description('')
+                Section::make('DigitoPay (gateway principal)')
+                    ->description('Todos os depósitos e saques por Pix passam por ele. Endereço de aviso (webhook): ' . route('digitopay.callback'))
+                    ->schema([
+                        TextInput::make('digitopay_cliente_id')
+                            ->label('Client ID')
+                            ->placeholder('Digite o client ID')
+                            ->requiredWith('digitopay_cliente_secret')
+                            ->maxLength(191)
+                            ->columnSpanFull(),
+                        TextInput::make('digitopay_cliente_secret')
+                            ->label('Client Secret')
+                            ->placeholder('Digite o client secret')
+                            ->password()
+                            ->revealable()
+                            ->requiredWith('digitopay_cliente_id')
+                            ->maxLength(191)
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('SilverPay / SuitPay (desativado)')
+                    ->description('Gateway antigo. Estas chaves não são mais usadas.')
+                    ->collapsed()
                     ->schema([
                         TextInput::make('suitpay_uri')
                             ->label('Client URI')
@@ -96,9 +121,12 @@ class GatewayPage extends Page
                 return;
             }
 
+            $data = $this->form->getState();
+            $data['digitopay_uri'] = config('digitopay.base_url');
+
             $setting = Gateway::first();
             if(!empty($setting)) {
-                if($setting->update($this->data)) {
+                if($setting->update($data)) {
                     Notification::make()
                         ->title('Chaves Alteradas')
                         ->body('Suas chaves foram alteradas com sucesso!')
@@ -106,7 +134,7 @@ class GatewayPage extends Page
                         ->send();
                 }
             } else {
-                if(Gateway::create($this->data)) {
+                if(Gateway::create($data)) {
                     Notification::make()
                         ->title('Chaves Criadas')
                         ->body('Suas chaves foram criadas com sucesso!')
@@ -131,16 +159,18 @@ class GatewayPage extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('create_account')
-                ->label('Criar conta')
-                ->url('https://silverpay.io/register')
-                ->openUrlInNewTab()
-                ->color('success'),
-            Action::make('approve_account')
-                ->label('Aprovar conta')
-                ->url('https://api.whatsapp.com/send?phone=554699247838&text=Gostaria%20de%20aprovar%20minha%20conta.')
-                ->openUrlInNewTab()
-                ->color('info'),
+            Action::make('test_digitopay')
+                ->label('Testar conexão')
+                ->icon('heroicon-o-signal')
+                ->color('info')
+                ->action(function (DigitoPayClient $client) {
+                    try {
+                        $client->testLogin();
+                        Notification::make()->title('DigitoPay conectada')->body('As chaves salvas foram aceitas.')->success()->send();
+                    } catch (DigitoPayException $e) {
+                        Notification::make()->title('Falha na conexão')->body($e->getMessage())->danger()->send();
+                    }
+                }),
         ];
     }
 }

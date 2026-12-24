@@ -182,7 +182,7 @@ class Settings extends Page implements HasForms
                             'right' => 'Right',
                         ]),
 						Toggle::make('suitpay_is_enable')
-							->label('SuitPay Ativo')
+							->label('Depósito por Pix ativo (DigitoPay)')
                     ])->columns(4),
             ])
             ->statePath('data');

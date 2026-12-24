@@ -14,6 +14,7 @@ class VerifyCsrfToken extends Middleware
     protected $except = [
         'api/*',
         'suitpay/*',
+        'digitopay/*',
         'webhooks/*',
         'playfiver/*'
     ];

@@ -1,12 +1,6 @@
 <?php
 
-
-// use App\Http\Controllers\Gateway\DigitoPayController;
+use App\Http\Controllers\Gateway\DigitoPayController;
 use Illuminate\Support\Facades\Route;
 
-// Route::prefix('digitopay')
-//     ->group(function ()
-//     {
-//         // Route::post('callback', [DigitoPayController::class, 'callbackMethod']);
-//     });
-
+Route::post('digitopay/callback', [DigitoPayController::class, 'callback'])->name('digitopay.callback');

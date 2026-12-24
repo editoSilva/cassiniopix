@@ -2,86 +2,62 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Cada envio de saque pela DigitoPay.
+ */
 class DigitoPayPayment extends Model
 {
     use HasFactory;
 
-    /**
-     * The database table used by the model.
-     *
-     * @var string
-     */
-    protected $table = 'digitopay_payments';
-    protected $appends = ['dateHumanReadable', 'createdAt'];
+    public const PENDING = 0;
+    public const PAID = 1;
+    public const FAILED = 2;
 
+    protected $table = 'digito_pay_payments';
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array
-     */
     protected $fillable = [
         'payment_id',
+        'idempotency_key',
         'user_id',
         'withdrawal_id',
+        'withdrawal_type',
         'pix_key',
         'pix_type',
         'amount',
         'observation',
-        'status'
+        'status',
     ];
 
+    protected $casts = ['status' => 'integer'];
 
-    /**
-     * Get the user's first name.
-     */
-    protected function status(): Attribute
+    public static function typeOf(Model $withdrawal): string
     {
-        return Attribute::make(
-            get: fn (string $value) => $this->getStatus($value),
-        );
+        return $withdrawal instanceof AffiliateWithdraw ? 'affiliate' : 'user';
     }
 
     /**
-     * @param $status
-     * @return string|void
+     * Último envio feito para o saque.
      */
-    private function getStatus($status)
+    public static function latestFor(Model $withdrawal): ?self
     {
-        switch ($status) {
-            case '1':
-                return 'pago';
-            case '0':
-                return 'pendente';
-        }
+        return self::where('withdrawal_type', self::typeOf($withdrawal))
+            ->where('withdrawal_id', $withdrawal->id)
+            ->latest('id')
+            ->first();
     }
 
-    /**
-     * @return mixed
-     */
-    public function getCreatedAtAttribute()
+    public function withdrawal(): Withdrawal|AffiliateWithdraw|null
     {
-        return Carbon::parse($this->attributes['created_at']);
+        return $this->withdrawal_type === 'affiliate'
+            ? AffiliateWithdraw::lockForUpdate()->find($this->withdrawal_id)
+            : Withdrawal::lockForUpdate()->find($this->withdrawal_id);
     }
 
-    /**
-     * @return mixed
-     */
-    public function getDateHumanReadableAttribute()
-    {
-        return Carbon::parse($this->created_at)->diffForHumans();
-    }
-
-    /**
-     * @return BelongsTo
-     */
-    public function user() : BelongsTo
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

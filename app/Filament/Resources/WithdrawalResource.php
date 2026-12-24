@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Actions\DigitoPayWithdrawalActions;
 use App\Filament\Resources\WithdrawalResource\Pages;
 use App\Models\User;
 use App\Models\Withdrawal;
@@ -9,7 +10,6 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Actions\Action;
 use Filament\Tables\Table;
 
 class WithdrawalResource extends Resource
@@ -148,56 +148,7 @@ class WithdrawalResource extends Resource
                 //
             ])
             ->actions([
-                Action::make('deny_payment')
-                    ->label('Cancelar')
-                    ->icon('heroicon-o-banknotes')
-                    ->color('danger')
-                    ->visible(fn (Withdrawal $withdrawal): bool => !$withdrawal->status)
-                    ->action(function(Withdrawal $withdrawal) {
-                        \Filament\Notifications\Notification::make()
-                            ->title('Cancelar Saque')
-                            ->success()
-                            ->persistent()
-                            ->body('Você está cancelando saque de '. \Helper::amountFormatDecimal($withdrawal->amount))
-                            ->actions([
-                                \Filament\Notifications\Actions\Action::make('view')
-                                    ->label('Confirmar')
-                                    ->button()
-                                    ->url(route('suitpay.cancelwithdrawal', ['id' => $withdrawal->id, 'action' => 'user']))
-                                    ->close(),
-                                \Filament\Notifications\Actions\Action::make('undo')
-                                    ->color('gray')
-                                    ->label('Cancelar')
-                                    ->action(function(Withdrawal $withdrawal) {})
-                                    ->close(),
-                            ])
-                            ->send();
-                    }),
-                Action::make('approve_payment')
-                    ->label('Fazer pagamento')
-                    ->icon('heroicon-o-banknotes')
-                    ->color('success')
-                    ->visible(fn (Withdrawal $withdrawal): bool => !$withdrawal->status)
-                    ->action(function(Withdrawal $withdrawal) {
-                        \Filament\Notifications\Notification::make()
-                            ->title('Saque')
-                            ->success()
-                            ->persistent()
-                            ->body('Você está solicitando um saque de '. \Helper::amountFormatDecimal($withdrawal->amount))
-                            ->actions([
-                                \Filament\Notifications\Actions\Action::make('view')
-                                    ->label('Confirmar')
-                                    ->button()
-                                    ->url(route('suitpay.withdrawal', ['id' => $withdrawal->id,'action' => 'user']))
-                                    ->close(),
-                                \Filament\Notifications\Actions\Action::make('undo')
-                                    ->color('gray')
-                                    ->label('Cancelar')
-                                    ->action(function(Withdrawal $withdrawal) {})
-                                    ->close(),
-                            ])
-                            ->send();
-                    }),
+                ...DigitoPayWithdrawalActions::make(),
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([

@@ -12,8 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-
-
+        // Cobre os avisos da DigitoPay que se perderem
+        $schedule->command('digitopay:sync')->everyFiveMinutes()->withoutOverlapping();
     }
 
     /**

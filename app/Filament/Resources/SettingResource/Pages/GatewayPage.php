@@ -107,7 +107,7 @@ class GatewayPage extends Page implements HasForms
                     ->description('Ativa ou desative seus gateway de Pagamento')
                     ->schema([
                         Toggle::make('suitpay_is_enable')
-                            ->label('SilverPay')
+                            ->label('Depósito por Pix (DigitoPay)')
                     ])->columns(2)
             ])
             ->statePath('data') ;

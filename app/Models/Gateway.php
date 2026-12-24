@@ -28,9 +28,41 @@ class Gateway extends Model
         'suitpay_uri',
         'suitpay_cliente_id',
         'suitpay_cliente_secret',
+
+        // DigitoPay
+        'digitopay_uri',
+        'digitopay_cliente_id',
+        'digitopay_cliente_secret',
     ];
 
     protected $hidden = array('updated_at');
+
+    /**
+     * O cassinopix.sql traz chaves antigas, ligadas a outro endereço. Só valem as chaves
+     * salvas pelo painel, que grava o endereço oficial junto.
+     */
+    public function digitoPayIsConfigured(): bool
+    {
+        $attributes = $this->getAttributes();
+
+        return rtrim((string) ($attributes['digitopay_uri'] ?? ''), '/') === config('digitopay.base_url')
+            && !empty($attributes['digitopay_cliente_id'])
+            && !empty($attributes['digitopay_cliente_secret']);
+    }
+
+    protected function digitopayClienteId(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => env('APP_DEMO') ? '*********************' : $value,
+        );
+    }
+
+    protected function digitopayClienteSecret(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => env('APP_DEMO') ? '*********************' : $value,
+        );
+    }
 
     /**
      * Get the user's first name.
