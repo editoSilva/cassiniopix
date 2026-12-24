@@ -32,6 +32,8 @@ class GamesKey extends Model
         'playfiver_token',
         'clones_enabled',
         'originals_enabled',
+        'ggr_limit',
+        'ggr_limit_period',
     ];
 
     protected $casts = [

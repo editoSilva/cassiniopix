@@ -146,6 +146,19 @@ class GameResource extends Resource
                 Tables\Columns\TextColumn::make('game_name')
                     ->label('Nome')
                     ->searchable(),
+                // Só leitura: o valor vem do catálogo da PlayFiver (playfiver:sync)
+                Tables\Columns\TextColumn::make('original')
+                    ->label('Licença')
+                    ->badge()
+                    ->formatStateUsing(fn ($state): string => $state ? 'Oficial' : 'Clone')
+                    ->color(fn ($state): string => $state ? 'success' : 'warning')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('distribution')
+                    ->label('Agregador')
+                    ->badge()
+                    ->color('info')
+                    ->formatStateUsing(fn (?string $state): string => \Helper::getDistribution()[$state] ?? (string) $state)
+                    ->sortable(),
                 Tables\Columns\ToggleColumn::make('show_home')
                     ->afterStateUpdated(function ($record, $state) {
                         if($state == 1) {
@@ -192,8 +205,15 @@ class GameResource extends Resource
                     ->relationship('provider', 'name')
                     ->label('Provedor')
                     ->indicator('Provedor'),
+                SelectFilter::make('original')
+                    ->label('Licença')
+                    ->options([
+                        '1' => 'Oficial',
+                        '0' => 'Clone',
+                    ])
+                    ->indicator('Licença'),
                 SelectFilter::make('distribution')
-                    ->label('Distribuição')
+                    ->label('Agregador')
                     ->options(\Helper::getDistribution())
                     ->attribute('distribution')
             ])

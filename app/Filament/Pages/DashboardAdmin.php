@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\CashFlowChart;
 use App\Filament\Widgets\FinanceOverview;
+use App\Filament\Widgets\PlayFiverOverview;
 use App\Filament\Widgets\StatsOverview;
 use App\Filament\Widgets\TopGames;
 use App\Livewire\AdminWidgets;
@@ -81,6 +82,7 @@ class DashboardAdmin extends \Filament\Pages\Dashboard
     {
         return [
             FinanceOverview::class,
+            PlayFiverOverview::class,
             CashFlowChart::class,
             TopGames::class,
             StatsOverview::class,

@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 use App\Models\GamesKey;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -37,9 +38,9 @@ class GamesKeyPage extends Page implements HasForms
         $gamesKey = GamesKey::first();
         if (!empty($gamesKey)) {
             $this->setting = $gamesKey;
-            $this->form->fill($this->setting->only(['playfiver_code', 'playfiver_rtp', 'clones_enabled', 'originals_enabled']));
+            $this->form->fill($this->setting->only(['playfiver_code', 'playfiver_rtp', 'clones_enabled', 'originals_enabled', 'ggr_limit', 'ggr_limit_period']));
         } else {
-            $this->form->fill(['clones_enabled' => true, 'originals_enabled' => true]);
+            $this->form->fill(['clones_enabled' => true, 'originals_enabled' => true, 'ggr_limit_period' => 'daily']);
         }
     }
 
@@ -84,6 +85,23 @@ class GamesKeyPage extends Page implements HasForms
                         Toggle::make('originals_enabled')
                             ->label('Jogos oficiais')
                             ->helperText('Provedores "OFICIAL". Usam as carteiras oficiais, cada uma com crédito próprio.'),
+                    ])->columns(2),
+                Section::make('Controle de GGR')
+                    ->description('GGR é o total apostado menos os prêmios pagos, somando todos os jogos da PlayFiver, inclusive apostas com bônus e contas de influencer. Ao atingir o limite, o Dashboard mostra um aviso: nenhum jogo é bloqueado.')
+                    ->schema([
+                        TextInput::make('ggr_limit')
+                            ->label('Limite de GGR')
+                            ->prefix('R$')
+                            ->placeholder('Sem limite')
+                            ->helperText('Deixe em branco para não ter limite.')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->maxValue(999999999),
+                        Select::make('ggr_limit_period')
+                            ->label('Período')
+                            ->options(['daily' => 'Diário (zera à meia-noite)', 'monthly' => 'Mensal (zera no dia 1º)'])
+                            ->selectablePlaceholder(false)
+                            ->required(),
                     ])->columns(2),
             ])
             ->statePath('data');

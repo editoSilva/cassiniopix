@@ -59,6 +59,19 @@ class FinanceReport
         ];
     }
 
+    /**
+     * GGR de tudo que passou pela PlayFiver: diferente do lucro nos jogos, inclui
+     * apostas com bônus e contas de influencer, que também geram GGR no agregador.
+     */
+    public static function aggregatorGgr(CarbonInterface $from, CarbonInterface $to): float
+    {
+        return round((float) DB::table('orders')
+            ->where('providers', 'play_fiver')
+            ->where('refunded', 0)
+            ->whereBetween('created_at', [$from, $to])
+            ->sum(DB::raw(self::BET . ' - ' . self::WIN)), 2);
+    }
+
     /** Situação neste momento, sem relação com o período */
     public static function position(): array
     {
