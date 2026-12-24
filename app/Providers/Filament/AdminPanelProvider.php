@@ -5,12 +5,15 @@ namespace App\Providers\Filament;
 use Althinect\FilamentSpatieRolesPermissions\FilamentSpatieRolesPermissionsPlugin;
 use App\Filament\Pages\AdvancedPage;
 use App\Filament\Pages\SuitPayPaymentPage;
+use App\Filament\Pages\DailyClosingsPage;
 use App\Filament\Pages\GamesKeyPage;
 use App\Filament\Pages\GatewayPage;
 use App\Filament\Pages\LayoutCssCustom;
 use App\Filament\Pages\LevelCommissionsPage;
+use App\Filament\Pages\LevelReportPage;
 use App\Filament\Pages\SettingMailPage;
 use App\Filament\Pages\SettingSpin;
+use App\Filament\Pages\WhatsappPage;
 use App\Filament\Resources\AffiliateWithdrawResource;
 use App\Filament\Resources\BannerResource;
 use App\Filament\Resources\CategoryResource;
@@ -18,6 +21,7 @@ use App\Filament\Resources\DepositResource;
 use App\Filament\Resources\GameResource;
 use App\Filament\Resources\MissionResource;
 use App\Filament\Resources\OrderResource;
+use App\Filament\Resources\PromotionResource;
 use App\Filament\Resources\ProviderResource;
 use App\Filament\Resources\SettingResource;
 use App\Filament\Resources\UserResource;
@@ -141,6 +145,28 @@ class AdminPanelProvider extends PanelProvider
                             ])
                         : NavigationGroup::make()
                     ,*/
+                    auth()->user()->hasRole('admin') ?
+                        NavigationGroup::make('Relatórios e marketing')
+                            ->items([
+                                NavigationItem::make('daily_closings')
+                                    ->icon('heroicon-o-calendar-days')
+                                    ->label(fn (): string => 'Fechamento diário')
+                                    ->url(fn (): string => DailyClosingsPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.fechamento-diario')),
+                                NavigationItem::make('level_report')
+                                    ->icon('heroicon-o-chart-bar')
+                                    ->label(fn (): string => 'Jogos por nível')
+                                    ->url(fn (): string => LevelReportPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.jogos-por-nivel')),
+                                ...PromotionResource::getNavigationItems(),
+                                NavigationItem::make('whatsapp')
+                                    ->icon('heroicon-o-chat-bubble-left-right')
+                                    ->label(fn (): string => 'WhatsApp')
+                                    ->url(fn (): string => WhatsappPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.whatsapp')),
+                            ])
+                        : NavigationGroup::make()
+                    ,
                     auth()->user()->hasRole('admin') ?
                         NavigationGroup::make('Administração')
                             ->items([

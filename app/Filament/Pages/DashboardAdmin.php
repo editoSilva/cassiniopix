@@ -2,8 +2,10 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\CashFlowChart;
+use App\Filament\Widgets\FinanceOverview;
 use App\Filament\Widgets\StatsOverview;
-use App\Livewire\WalletOverview;
+use App\Filament\Widgets\TopGames;
 use App\Livewire\AdminWidgets;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Section;
@@ -36,7 +38,7 @@ class DashboardAdmin extends \Filament\Pages\Dashboard
             $roleName = 'Admin';
         }
 
-        return "Olá, $roleName! Seja muito bem-vindo ao seu painel.";
+        return "Olá, $roleName! Sem filtro, os números são do mês atual.";
     }
 
     /**
@@ -78,9 +80,11 @@ class DashboardAdmin extends \Filament\Pages\Dashboard
     public function getWidgets(): array
     {
         return [
-            AdminWidgets::class,
-            WalletOverview::class,
+            FinanceOverview::class,
+            CashFlowChart::class,
+            TopGames::class,
             StatsOverview::class,
+            AdminWidgets::class,
             //GGROverview::class,
             //GgrTableWidget::class,
         ];

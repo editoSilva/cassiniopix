@@ -107,14 +107,18 @@ class TeamLevels
 
     /**
      * Superiores do jogador, no máximo um por nível: ['sub' => User, 'gerente' => User, ...]
+     *
+     * @param callable|null $find busca de usuário por id, para quem já tem todos carregados
      */
-    public static function chain(User $player): array
+    public static function chain(User $player, ?callable $find = null): array
     {
+        $find ??= fn ($id) => User::find($id);
+
         // Sobe pelos afiliados até achar alguém da equipe ou ligado a ela
         $node = $player;
         $visited = [$player->id];
         do {
-            $node = $node->inviter ? User::find($node->inviter) : null;
+            $node = $node->inviter ? $find($node->inviter) : null;
             if (empty($node) || in_array($node->id, $visited, true)) {
                 return [];
             }
@@ -122,7 +126,7 @@ class TeamLevels
         } while (!$node->team_level && !$node->team_parent_id);
 
         if (!$node->team_level) {
-            $node = User::find($node->team_parent_id);
+            $node = $find($node->team_parent_id);
         }
 
         // Só sobe para nível maior, então um cadastro em círculo não vira loop
@@ -131,7 +135,7 @@ class TeamLevels
         while (!empty($node) && self::rank($node->team_level) > $rank) {
             $rank = self::rank($node->team_level);
             $chain[$node->team_level] = $node;
-            $node = $node->team_parent_id ? User::find($node->team_parent_id) : null;
+            $node = $node->team_parent_id ? $find($node->team_parent_id) : null;
         }
 
         return $chain;

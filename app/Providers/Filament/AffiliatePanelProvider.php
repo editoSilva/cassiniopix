@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use Althinect\FilamentSpatieRolesPermissions\FilamentSpatieRolesPermissionsPlugin;
 use App\Filament\Affiliate\Pages\DashboardAffiliate;
+use App\Filament\Affiliate\Pages\TeamReportPage;
 use App\Filament\Affiliate\Resources\AffiliateWithdrawResource;
 use App\Filament\Affiliate\Resources\SubAffiliateResource;
 use App\Http\Middleware\CheckAffiliate;
@@ -73,6 +74,13 @@ class AffiliatePanelProvider extends PanelProvider
                                 ->label(fn (): string => __('filament-panels::pages/dashboard.title'))
                                 ->url(fn (): string => DashboardAffiliate::getUrl())
                                 ->isActiveWhen(fn () => request()->routeIs('filament.affiliate.pages.dashboard-affiliate')),
+
+                            NavigationItem::make('team_report')
+                                ->icon('heroicon-o-chart-bar')
+                                ->label(fn (): string => 'Jogos da minha equipe')
+                                ->url(fn (): string => TeamReportPage::getUrl())
+                                ->isActiveWhen(fn () => request()->routeIs('filament.affiliate.pages.jogos-da-equipe'))
+                                ->visible(fn (): bool => TeamReportPage::canAccess()),
 
                             NavigationItem::make('sub_affiliates')
                                 ->icon('heroicon-o-user-group')

@@ -35,6 +35,8 @@ class Order extends Model
         'type',
         'type_money',
         'amount',
+        'bet_amount',
+        'win_amount',
         'providers',
         'refunded',
         'round_id',

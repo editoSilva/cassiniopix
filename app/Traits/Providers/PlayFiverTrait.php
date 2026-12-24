@@ -167,6 +167,8 @@ trait PlayFiverTrait
             'type' => $type,
             'type_money' => $source,
             'amount' => $win > 0 ? $win : $bet,
+            'bet_amount' => $bet,
+            'win_amount' => $win,
             'providers' => 'play_fiver',
             'refunded' => 0,
             'round_id' => $roundId,

@@ -189,6 +189,11 @@ class UserResource extends Resource
                         ->label('Banido')
                         ->columnSpanFull()
                     ,
+                    Forms\Components\Toggle::make('whatsapp_opt_in')
+                        ->label('Aceita promoções no WhatsApp')
+                        ->helperText('Marque só se a pessoa autorizou.')
+                        ->columnSpanFull()
+                    ,
                     Forms\Components\Toggle::make('is_demo_agent')
                         ->label('Influencer')
                         ->columnSpanFull()

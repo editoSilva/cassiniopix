@@ -48,6 +48,7 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
         'is_demo_agent',
         'team_level',
         'team_parent_id',
+        'whatsapp_opt_in',
         'is_admin',
         'language',
         'role_id',
@@ -71,7 +72,19 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'whatsapp_opt_in' => 'boolean',
+        'whatsapp_opt_in_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // Data da autorização, exigida como prova pela LGPD
+        static::saving(function (User $user) {
+            if ($user->isDirty('whatsapp_opt_in')) {
+                $user->whatsapp_opt_in_at = $user->whatsapp_opt_in ? now() : null;
+            }
+        });
+    }
 
     protected $appends = ['dateHumanReadable', 'createdAt', 'totalLikes'];
 

@@ -14,6 +14,9 @@ class Kernel extends ConsoleKernel
     {
         // Cobre os avisos da DigitoPay que se perderem
         $schedule->command('digitopay:sync')->everyFiveMinutes()->withoutOverlapping();
+
+        $schedule->command('fechamento:diario')->dailyAt('00:10');
+        $schedule->command('whatsapp:enviar')->everyMinute()->withoutOverlapping(10)->runInBackground();
     }
 
     /**

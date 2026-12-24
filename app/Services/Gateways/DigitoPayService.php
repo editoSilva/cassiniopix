@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\Withdrawal;
 use App\Notifications\NewDepositNotification;
+use App\Services\Promotions\DepositBonus;
+use App\Services\Whatsapp\WhatsappOutbox;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -106,6 +108,7 @@ class DigitoPayService
 
         if ($this->creditDeposit($transaction->id)) {
             $this->notifyAdmins($transaction);
+            $this->notifyPlayer($transaction);
         }
     }
 
@@ -126,8 +129,8 @@ class DigitoPayService
             $price = (float) $transaction->price;
 
             $isFirstDeposit = !Transaction::where('user_id', $user->id)->where('status', 1)->exists();
+            $bonus = $isFirstDeposit ? Helper::porcentagem_xn($setting->initial_bonus, $price) : 0;
             if ($isFirstDeposit) {
-                $bonus = Helper::porcentagem_xn($setting->initial_bonus, $price);
                 $wallet->increment('balance_bonus', $bonus);
                 $wallet->update(['balance_bonus_rollover' => $bonus * $setting->rollover]);
             }
@@ -136,8 +139,13 @@ class DigitoPayService
             Helper::payBonusVip($wallet, $price);
             $wallet->increment('balance', $price);
 
+            // O bônus de primeiro depósito não acumula com promoção
+            if ($bonus <= 0) {
+                DepositBonus::apply($transaction, $wallet);
+            }
+
             $transaction->update(['status' => 1]);
-            Deposit::where('payment_id', $transaction->payment_id)->where('status', 0)->update(['status' => 1]);
+            Deposit::where('payment_id', $transaction->payment_id)->where('status', 0)->update(['status' => 1, 'paid_at' => now()]);
 
             $this->payCpa($user, $price);
 
@@ -166,6 +174,15 @@ class DigitoPayService
         if (!empty($wallet)) {
             $wallet->increment('refer_rewards', $sponsor->affiliate_cpa);
             $history->update(['status' => 1, 'commission_paid' => $sponsor->affiliate_cpa]);
+        }
+    }
+
+    private function notifyPlayer(Transaction $transaction): void
+    {
+        try {
+            WhatsappOutbox::depositConfirmed($transaction);
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 
