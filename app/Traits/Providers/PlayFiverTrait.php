@@ -39,13 +39,15 @@ trait PlayFiverTrait
             return null;
         }
 
+        Log::info('PlayFiver: abrindo jogo', ['game' => $game]);
+
         $payload = [
             'agentToken' => $keys->playfiver_token,
             'secretKey' => $keys->playfiver_secret,
             'user_code' => $user->email,
             'game_code' => $game->game_id,
             'provider' => $game->provider->code,
-            'game_original' => (bool) false,
+            'game_original' => (bool) true,
             'user_balance' => self::playFiverBalance($wallet),
             'lang' => 'pt',
         ];
