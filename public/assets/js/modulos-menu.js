@@ -2,6 +2,13 @@
 (() => {
     const modules = window.SBB_MODULOS || {};
     const slugs = Object.keys(modules);
+
+    // Com esportes desligado no painel, some com os links "Esportes" do front antigo
+    if (!modules.esportes) {
+        const style = document.createElement('style');
+        style.textContent = 'a[href="/sports"], a[href="/casino/provider/all/category/sports"] { display: none !important; }';
+        document.head.append(style);
+    }
     if (!slugs.length) return;
 
     const link = (slug, className) => {

@@ -83,11 +83,16 @@ class Setting extends Model
         'disable_rollover',
         'rollover_protection',
 
+        /// modalidades ligadas (esportes, vaquejada, bingo, bicho)
+        'betting_modules',
+
 
 
 
 
     ];
+
+    protected $casts = ['betting_modules' => 'array'];
 
     protected $hidden = array('updated_at');
 }

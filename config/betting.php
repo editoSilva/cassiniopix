@@ -13,7 +13,8 @@ return [
         'fake' => App\Services\Betting\FakeBettingProvider::class,
     ],
 
-    // Módulos ligados, separados por vírgula: esportes,vaquejada,bingo,bicho
+    // Módulos ligados, separados por vírgula: esportes,vaquejada,bingo,bicho.
+    // Só vale até a primeira vez que a página Modalidades do painel for salva.
     'enabled' => array_values(array_filter(array_map('trim', explode(',', (string) env('BETTING_MODULES', 'esportes,vaquejada,bingo,bicho'))))),
 
     'modules' => [

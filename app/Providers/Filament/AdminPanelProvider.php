@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use Althinect\FilamentSpatieRolesPermissions\FilamentSpatieRolesPermissionsPlugin;
 use App\Filament\Pages\AdvancedPage;
+use App\Filament\Pages\BettingModulesPage;
 use App\Filament\Pages\SuitPayPaymentPage;
 use App\Filament\Pages\DailyClosingsPage;
 use App\Filament\Pages\GamesKeyPage;
@@ -109,6 +110,12 @@ class AdminPanelProvider extends PanelProvider
                                 ->isActiveWhen(fn () => request()->routeIs('filament.pages.games-key-page'))
                                 ->visible(fn(): bool => auth()->user()->hasRole('admin')),
 
+                            NavigationItem::make('betting-modules')
+                                ->icon('heroicon-o-squares-2x2')
+                                ->label(fn (): string => 'Modalidades')
+                                ->url(fn (): string => BettingModulesPage::getUrl())
+                                ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.modalidades'))
+                                ->visible(fn(): bool => auth()->user()->hasRole('admin')),
                             NavigationItem::make('gateway')
                                 ->icon('heroicon-o-cog-6-tooth')
                                 ->label(fn (): string => 'Gateway de Pagamentos')

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Modulos;
 use App\Http\Controllers\Controller;
 use App\Services\Betting\BettingProvider;
 use App\Services\Betting\DemoWallet;
+use App\Services\Betting\Modules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,7 +24,7 @@ class ModuloController extends Controller
     {
         $this->ensureEnabled($module);
 
-        return view('modulos.index', ['module' => $module, 'modules' => $this->enabledModules()]);
+        return view('modulos.index', ['module' => $module, 'modules' => Modules::enabled()]);
     }
 
     public function data(string $module): JsonResponse
@@ -241,13 +242,8 @@ class ModuloController extends Controller
         return ['required', 'integer', 'min:' . config('betting.min_stake'), 'max:' . config('betting.max_stake')];
     }
 
-    private function enabledModules(): array
-    {
-        return array_intersect_key(config('betting.modules'), array_flip(config('betting.enabled')));
-    }
-
     private function ensureEnabled(string $module): void
     {
-        abort_unless(isset($this->enabledModules()[$module]), 404);
+        abort_unless(Modules::isEnabled($module), 404);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Modulos\ModuloController;
+use App\Services\Betting\Modules;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('modulos')->name('modulos.')->group(function () {
@@ -15,7 +16,5 @@ Route::prefix('modulos')->name('modulos.')->group(function () {
     Route::get('{module}', [ModuloController::class, 'show'])->name('show');
 });
 
-// A página de esportes do front antigo dá lugar ao módulo
-if (in_array('esportes', config('betting.enabled'), true)) {
-    Route::redirect('sports', '/modulos/esportes');
-}
+// A página de esportes do front antigo dá lugar ao módulo. Desligado no painel, volta para a home.
+Route::get('sports', fn () => redirect(Modules::isEnabled('esportes') ? '/modulos/esportes' : '/'));
