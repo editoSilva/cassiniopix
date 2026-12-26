@@ -10,6 +10,7 @@ use App\Filament\Pages\DailyClosingsPage;
 use App\Filament\Pages\GamesKeyPage;
 use App\Filament\Pages\GatewayPage;
 use App\Filament\Pages\IntegrationLogsPage;
+use App\Filament\Pages\LanguageLinksPage;
 use App\Filament\Pages\LayoutCssCustom;
 use App\Filament\Pages\LevelCommissionsPage;
 use App\Filament\Pages\LevelReportPage;
@@ -116,6 +117,12 @@ class AdminPanelProvider extends PanelProvider
                                 ->label(fn (): string => 'Log das integrações')
                                 ->url(fn (): string => IntegrationLogsPage::getUrl())
                                 ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.log-integracoes'))
+                                ->visible(fn(): bool => auth()->user()->hasRole('admin')),
+                            NavigationItem::make('language-links')
+                                ->icon('heroicon-o-language')
+                                ->label(fn (): string => 'Links por idioma')
+                                ->url(fn (): string => LanguageLinksPage::getUrl())
+                                ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.links-idioma'))
                                 ->visible(fn(): bool => auth()->user()->hasRole('admin')),
                             NavigationItem::make('betting-modules')
                                 ->icon('heroicon-o-squares-2x2')

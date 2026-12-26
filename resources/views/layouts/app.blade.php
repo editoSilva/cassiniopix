@@ -4,15 +4,15 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no, shrink-to-fit=no">
-	<title>Casa de Apostas Online | {{ env('APP_NAME') }}</title>
+	<title>{{ __('site.title') }} | {{ env('APP_NAME') }}</title>
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="theme-color" content="{{ \Helper::getCustom()['barra_logo'] ?? '#141416' }}">
 	<meta name="apple-mobile-web-app-title" content="{{ env('APP_NAME') }}">
-	<meta name="description" content="Aposte com confiança no melhor site de apostas esportivas. No {{ env('APP_NAME') }}, você encontra promoções exclusivas, análises profissionais e suporte premium 24 horas 7 dias por semana. Comece a ganhar hoje!">
-	<meta name="og:title" content="Aposta Online | Jogos Incríveis e Saques Imediatos | {{ env('APP_NAME') }}">
-	<meta name="og:site_name" content="Aposta Online | Jogos Incríveis e Saques Imediatos | {{ env('APP_NAME') }}">
+	<meta name="description" content="{{ __('site.description', ['name' => env('APP_NAME')]) }}">
+	<meta name="og:title" content="{{ __('site.og_title') }} | {{ env('APP_NAME') }}">
+	<meta name="og:site_name" content="{{ __('site.og_title') }} | {{ env('APP_NAME') }}">
 	<meta name="og:type" content="website">
-	<meta name="og:description" content="Aposte com confiança no melhor site de apostas esportivas. No {{ env('APP_NAME') }}, você encontra promoções exclusivas, análises profissionais e suporte premium 24 horas 7 dias por semana. Comece a ganhar hoje!">
+	<meta name="og:description" content="{{ __('site.description', ['name' => env('APP_NAME')]) }}">
 	<meta name="build-version" content="multi-app">
 	<link rel="icon" type="image/png" href="{{ asset('assets/images/logo_icon.png') }}">
 	<link rel="apple-touch-icon" href="{{ asset('assets/images/apple-touch-icon.png') }}">
@@ -331,6 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	</script> @endif
 
+@include('partials.idiomas')
 <script>window.SBB_MODULOS = @json((object) \App\Services\Betting\Modules::enabled());</script>
 <script src="{{ asset('assets/js/modulos-menu.js') }}?v={{ @filemtime(public_path('assets/js/modulos-menu.js')) }}"></script>
 </body>

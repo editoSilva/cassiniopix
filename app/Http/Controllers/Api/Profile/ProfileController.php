@@ -77,8 +77,10 @@ class ProfileController extends Controller
         if(auth('api')->check()) {
             $user = auth('api')->user();
 
-            $user->language = $request->input('language');
-            $user->save();
+            if ($code = \App\Support\SiteLanguage::normalize($request->input('language'))) {
+                $user->language = \App\Support\SiteLanguage::ALL[$code]['locale'];
+                $user->save();
+            }
 
             return response()->json(['message' => 'Idioma atualizado com sucesso']);
         }
@@ -90,13 +92,7 @@ class ProfileController extends Controller
      */
     public function getLanguage(Request $request)
     {
-        $browserLanguages = $request->getLanguages();
-
-        $preferredLanguage = $browserLanguages[0] ?? 'en';
-        if(auth('api')->check()) {
-            return response()->json(['language' => auth('api')->user()->language]);
-        }
-
-        return response()->json(['language' => $preferredLanguage]);
+        // O idioma escolhido na bandeira ou no link (SetDefaultLanguage)
+        return response()->json(['language' => app()->getLocale()]);
     }
 }

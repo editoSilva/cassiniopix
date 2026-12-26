@@ -4,7 +4,7 @@
     $asset = fn ($path) => asset($path) . '?v=' . @filemtime(public_path($path));
 @endphp
 <!doctype html>
-<html lang="pt-BR">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -47,6 +47,7 @@
 </main>
 <footer><b>18+</b> Jogue com responsabilidade.</footer>
 <div id="toast" role="status" aria-live="polite"></div>
+@include('partials.idiomas')
 <script src="{{ $asset('assets/js/modulos.js') }}"></script>
 </body>
 </html>
