@@ -13,6 +13,7 @@ class PlayFiverSync extends Command
 {
     protected $signature = 'playfiver:sync
         {--oficiais : Também adiciona jogos novos dos provedores OFICIAL (usam carteiras separadas na PlayFiver)}
+        {--provedor= : Só adiciona os jogos novos deste provedor, sem mexer nos já cadastrados (ex.: "OFICIAL - CQ9 Live")}
         {--somente-existentes : Só corrige os jogos já cadastrados, sem adicionar novos}
         {--simular : Mostra o que mudaria, sem gravar}';
 
@@ -41,6 +42,9 @@ class PlayFiverSync extends Command
         18 => ['OFICIAL - EVOLUTION LIVE'],
     ];
 
+    /** Rinha de galo ao vivo (briga real de animais): nunca é adicionada */
+    private const BLOCKED_CODES = '/^CMCOCKFIGHT/i';
+
     public function handle(): int
     {
         $catalog = $this->fetchCatalog();
@@ -49,6 +53,10 @@ class PlayFiverSync extends Command
         }
 
         $dry = (bool) $this->option('simular');
+        if ($this->option('provedor')) {
+            return $this->installProvider((string) $this->option('provedor'), $catalog, $dry);
+        }
+
         $byCode = $byName = [];
         foreach ($catalog as $key => $item) {
             $provider = $item['provider']['name'];
@@ -100,7 +108,7 @@ class PlayFiverSync extends Command
                 if (isset($used[$key]) || !$item['status'] || ($item['original'] ? !$this->option('oficiais') : !$clonesEnabled)) {
                     continue;
                 }
-                if (!in_array('BRL', $item['currency'] ?? [], true)) {
+                if (!$this->canAdd($item)) {
                     continue;
                 }
 
@@ -112,6 +120,46 @@ class PlayFiverSync extends Command
         $this->info(($dry ? '[SIMULAÇÃO] ' : '') . "Atualizados: {$updated} | Novos: {$created} | Desativados (fora do catálogo ou repetidos): {$disabled}");
 
         return self::SUCCESS;
+    }
+
+    private function installProvider(string $name, array $catalog, bool $dry): int
+    {
+        $items = array_filter($catalog, fn ($item) => strcasecmp($item['provider']['name'], $name) === 0);
+        if (!$items) {
+            $this->error("Provedor \"{$name}\" não encontrado no catálogo.");
+            return self::FAILURE;
+        }
+
+        $providers = Provider::whereNotNull('code')->pluck('id', 'code')->all();
+        $created = 0;
+        foreach ($items as $item) {
+            $label = "{$item['game_code']} - {$item['name']}";
+            if (!$item['status'] || !$this->canAdd($item)) {
+                $this->line("Ignorado: {$label}");
+                continue;
+            }
+
+            $providerId = $providers[$item['provider']['name']] ?? null;
+            if ($providerId && Game::where('provider_id', $providerId)->where('game_code', $item['game_code'])->exists()) {
+                $this->line("Já cadastrado: {$label}");
+                continue;
+            }
+
+            $created++;
+            $dry || DB::transaction(function () use ($item, &$providers) {
+                $this->createGame($item, $providers);
+            });
+            $this->line("Novo: {$label}");
+        }
+
+        $this->info(($dry ? '[SIMULAÇÃO] ' : '') . "Novos: {$created}");
+
+        return self::SUCCESS;
+    }
+
+    private function canAdd(array $item): bool
+    {
+        return in_array('BRL', $item['currency'] ?? [], true) && !preg_match(self::BLOCKED_CODES, $item['game_code']);
     }
 
     private function fetchCatalog(): ?array
