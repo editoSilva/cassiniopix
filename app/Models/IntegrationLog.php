@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -15,9 +16,12 @@ class IntegrationLog extends Model
 
     public const KEEP_DAYS = 7;
 
-    private const MAX_LENGTH = 4000;
+    private const MAX_LENGTH = 15000;
 
     private const SECRETS = ['agenttoken', 'secretkey', 'agent_secret', 'secret', 'token', 'accesstoken', 'password'];
+
+    /** Dados pessoais: aparecem só o começo e o fim */
+    private const PERSONAL = ['cpf', 'cnpj', 'cpfcnpj', 'document', 'documento', 'pixkey'];
 
     protected $guarded = [];
 
@@ -63,6 +67,37 @@ class IntegrationLog extends Model
         }
     }
 
+    /**
+     * Tudo o que um webhook recebeu. Se o corpo não veio num formato que o Laravel lê,
+     * guarda o texto original, para dar para ver o que chegou.
+     */
+    public static function received(Request $request): array
+    {
+        $raw = $request->getContent();
+        $decoded = json_decode($raw, true);
+
+        if ($request->isJson() && is_array($decoded)) {
+            return $request->query->all() + $decoded;
+        }
+
+        $isForm = in_array($request->getContentTypeFormat(), ['form', 'multipart'], true);
+        if ($isForm || $raw === '') {
+            return $request->all();
+        }
+
+        return $request->query->all() + [
+            'content_type' => $request->header('Content-Type'),
+            'corpo_original' => is_array($decoded) ? $decoded : self::maskRaw($raw),
+        ];
+    }
+
+    private static function maskRaw(string $raw): string
+    {
+        $keys = implode('|', [...self::SECRETS, ...self::PERSONAL]);
+
+        return preg_replace('/(' . $keys . ')(["\'\s:=>]+)[^"\'&,\s}<]+/i', '$1$2***', $raw) ?? '(ilegível)';
+    }
+
     private static function encode(array $data): ?string
     {
         if ($data === []) {
@@ -79,6 +114,9 @@ class IntegrationLog extends Model
         foreach ($data as $key => $value) {
             if (in_array(strtolower((string) $key), self::SECRETS, true)) {
                 $data[$key] = filled($value) ? '*** (enviado)' : '(vazio)';
+            } elseif (in_array(strtolower(str_replace('_', '', (string) $key)), self::PERSONAL, true) && is_scalar($value) && $value !== '') {
+                $text = (string) $value;
+                $data[$key] = mb_strlen($text) > 6 ? mb_substr($text, 0, 3) . '***' . mb_substr($text, -2) : '***';
             } elseif (is_array($value)) {
                 $data[$key] = self::mask($value);
             } elseif (is_string($value)) {

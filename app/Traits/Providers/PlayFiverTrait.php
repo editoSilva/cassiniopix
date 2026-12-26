@@ -146,7 +146,7 @@ trait PlayFiverTrait
         IntegrationLog::record(
             'PlayFiver', 'Webhook ' . (is_string($type) ? mb_substr($type, 0, 40) : '(sem tipo)'), $startedAt,
             $reply->isSuccessful(), $reply->getStatusCode(), $answer['msg'] ?: null,
-            $request->all(), $answer, is_string($user) ? $user : null, $request->ip(),
+            IntegrationLog::received($request), $answer, is_string($user) ? $user : null, $request->ip(),
         );
 
         return $reply;

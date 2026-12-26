@@ -16,17 +16,20 @@ class DigitoPayController extends Controller
         $id = $request->input('id');
         $key = $request->input('idempotencyKey');
         $startedAt = microtime(true);
-        $log = fn (int $status, ?string $message = null) => IntegrationLog::record(
-            'DigitoPay', 'Aviso de pagamento', $startedAt, $status === 200, $status, $message,
-            $request->only(['id', 'idempotencyKey', 'status', 'value']), reference: is_string($id) ? $id : null, ip: $request->ip(),
+        $log = fn (int $status, ?string $message = null, array $answer = []) => IntegrationLog::record(
+            'DigitoPay', 'Webhook Pix', $startedAt, $status === 200, $status, $message,
+            IntegrationLog::received($request), $answer, reference: is_string($id) ? $id : null, ip: $request->ip(),
         );
 
         try {
             $digitoPay->handleCallback(is_string($id) ? $id : null, is_string($key) ? $key : null);
         } catch (DigitoPayException $e) {
-            $log(503, $e->getMessage());
+            $log(503, $e->getMessage(), ['error' => 'Tente novamente']);
             // Não deu para confirmar agora: o erro permite que a DigitoPay reenvie o aviso
             return response()->json(['error' => 'Tente novamente'], 503);
+        } catch (\Throwable $e) {
+            $log(500, 'Erro interno: ' . $e->getMessage());
+            throw $e;
         }
 
         $log(200);

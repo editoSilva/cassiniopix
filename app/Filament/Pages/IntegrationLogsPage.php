@@ -17,6 +17,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class IntegrationLogsPage extends Page implements HasTable
 {
@@ -35,7 +36,7 @@ class IntegrationLogsPage extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'Chamadas da PlayFiver (jogos) e da DigitoPay (Pix), atualizadas a cada 5 segundos. As chaves ficam ocultas e os registros são apagados depois de ' . IntegrationLog::KEEP_DAYS . ' dias.';
+        return 'Chamadas e webhooks da PlayFiver (jogos) e da DigitoPay (Pix), atualizados a cada 5 segundos. As chaves ficam ocultas e os registros são apagados depois de ' . IntegrationLog::KEEP_DAYS . ' dias.';
     }
 
     protected function getHeaderActions(): array
@@ -97,6 +98,13 @@ class IntegrationLogsPage extends Page implements HasTable
             ])
             ->filters([
                 SelectFilter::make('provider')->label('Integração')->options(['PlayFiver' => 'PlayFiver', 'DigitoPay' => 'DigitoPay']),
+                // Só os webhooks gravam o IP de quem chamou
+                TernaryFilter::make('ip')->label('Tipo')->placeholder('Todos')
+                    ->trueLabel('Webhooks recebidos')->falseLabel('Chamadas enviadas')
+                    ->queries(
+                        true: fn (Builder $query) => $query->whereNotNull('ip'),
+                        false: fn (Builder $query) => $query->whereNull('ip'),
+                    ),
                 TernaryFilter::make('ok')->label('Resultado')->placeholder('Todos')->trueLabel('Só os que deram certo')->falseLabel('Só os erros'),
             ])
             ->actions([
