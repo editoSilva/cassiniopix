@@ -9,6 +9,7 @@ use App\Filament\Pages\SuitPayPaymentPage;
 use App\Filament\Pages\DailyClosingsPage;
 use App\Filament\Pages\GamesKeyPage;
 use App\Filament\Pages\GatewayPage;
+use App\Filament\Pages\IntegrationLogsPage;
 use App\Filament\Pages\LayoutCssCustom;
 use App\Filament\Pages\LevelCommissionsPage;
 use App\Filament\Pages\LevelReportPage;
@@ -110,6 +111,12 @@ class AdminPanelProvider extends PanelProvider
                                 ->isActiveWhen(fn () => request()->routeIs('filament.pages.games-key-page'))
                                 ->visible(fn(): bool => auth()->user()->hasRole('admin')),
 
+                            NavigationItem::make('integration-logs')
+                                ->icon('heroicon-o-signal')
+                                ->label(fn (): string => 'Log das integrações')
+                                ->url(fn (): string => IntegrationLogsPage::getUrl())
+                                ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.log-integracoes'))
+                                ->visible(fn(): bool => auth()->user()->hasRole('admin')),
                             NavigationItem::make('betting-modules')
                                 ->icon('heroicon-o-squares-2x2')
                                 ->label(fn (): string => 'Modalidades')

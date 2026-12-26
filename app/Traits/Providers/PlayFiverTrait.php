@@ -5,6 +5,7 @@ namespace App\Traits\Providers;
 use App\Helpers\Core as Helper;
 use App\Models\Game;
 use App\Models\GamesKey;
+use App\Models\IntegrationLog;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Wallet;
@@ -27,15 +28,18 @@ trait PlayFiverTrait
     protected static function playFiverLaunch(Game $game, User $user): ?string
     {
         $keys = GamesKey::first();
+        $startedAt = microtime(true);
 
         if (empty($keys?->playfiver_token) || empty($keys->playfiver_secret)) {
             Log::error('PlayFiver: Agent Token ou Agent Secret não cadastrados no painel (página API)');
+            IntegrationLog::record('PlayFiver', 'Abrir jogo', $startedAt, false, message: 'Agent Token ou Agent Secret não cadastrados no painel', reference: $user->email);
             return null;
         }
 
         $wallet = $user->wallet()->first();
         if (empty($wallet) || empty($game->provider)) {
             Log::error('PlayFiver: jogo sem provedor ou usuário sem carteira', ['game' => $game->id, 'user' => $user->id]);
+            IntegrationLog::record('PlayFiver', 'Abrir jogo', $startedAt, false, message: "Jogo {$game->id} sem provedor ou usuário sem carteira", reference: $user->email);
             return null;
         }
 
@@ -66,11 +70,19 @@ trait PlayFiverTrait
                 ->post(rtrim(config('services.playfiver.url'), '/') . '/api/v2/game_launch', $payload);
         } catch (\Throwable $e) {
             Log::error('PlayFiver: falha de conexão ao abrir jogo', ['game' => $game->id, 'erro' => $e->getMessage()]);
+            IntegrationLog::record('PlayFiver', 'Abrir jogo', $startedAt, false, message: $e->getMessage(), request: $payload, reference: $user->email);
             return null;
         }
 
         $url = $response->json('launch_url');
-        if (!$response->successful() || empty($url)) {
+        $opened = $response->successful() && !empty($url);
+        $body = $response->json();
+        IntegrationLog::record(
+            'PlayFiver', 'Abrir jogo', $startedAt, $opened, $response->status(),
+            $opened ? $game->game_name : (self::playFiverMessage($body) ?? 'A PlayFiver não devolveu o link do jogo'),
+            $payload, is_array($body) ? $body : [], $user->email,
+        );
+        if (!$opened) {
             Log::error('PlayFiver: jogo recusado', [
                 'game' => $game->id,
                 'http' => $response->status(),
@@ -82,7 +94,65 @@ trait PlayFiverTrait
         return $url;
     }
 
+    /**
+     * Confere as chaves consultando o saldo das carteiras do agente, sem movimentar nada.
+     * Devolve a mensagem de erro, ou null se deu certo.
+     */
+    protected static function playFiverTest(): ?string
+    {
+        $keys = GamesKey::first();
+        if (empty($keys?->playfiver_token) || empty($keys->playfiver_secret)) {
+            return 'Cadastre o Agent Token e o Agent Secret na página API de jogos.';
+        }
+
+        $startedAt = microtime(true);
+        try {
+            $response = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->connectTimeout(5)
+                ->timeout(20)
+                ->acceptJson()
+                ->get(rtrim(config('services.playfiver.url'), '/') . '/api/v2/balances', [
+                    'agentToken' => $keys->playfiver_token,
+                    'secretKey' => $keys->playfiver_secret,
+                ]);
+        } catch (\Throwable $e) {
+            IntegrationLog::record('PlayFiver', 'Teste de conexão', $startedAt, false, message: $e->getMessage());
+            return 'A PlayFiver não respondeu.';
+        }
+
+        $body = $response->json();
+        $ok = $response->successful() && !empty($body['status']);
+        $error = $ok ? null : (self::playFiverMessage($body) ?? "A PlayFiver recusou o pedido (HTTP {$response->status()}).");
+        IntegrationLog::record('PlayFiver', 'Teste de conexão', $startedAt, $ok, $response->status(), $error ?? 'Chaves aceitas', response: is_array($body) ? $body : []);
+
+        return $error;
+    }
+
+    private static function playFiverMessage($body): ?string
+    {
+        $message = is_array($body) ? ($body['msg'] ?? $body['message'] ?? null) : null;
+
+        return is_string($message) && $message !== '' ? $message : null;
+    }
+
     protected static function webhookPlayFiverAPI(Request $request): JsonResponse
+    {
+        $startedAt = microtime(true);
+        $reply = self::handlePlayFiverWebhook($request);
+
+        $type = $request->input('type');
+        $user = $request->input('user_code');
+        $answer = $reply->getData(true);
+        IntegrationLog::record(
+            'PlayFiver', 'Webhook ' . (is_string($type) ? mb_substr($type, 0, 40) : '(sem tipo)'), $startedAt,
+            $reply->isSuccessful(), $reply->getStatusCode(), $answer['msg'] ?: null,
+            $request->all(), $answer, is_string($user) ? $user : null, $request->ip(),
+        );
+
+        return $reply;
+    }
+
+    private static function handlePlayFiverWebhook(Request $request): JsonResponse
     {
         try {
             $type = strtolower((string) $request->input('type'));

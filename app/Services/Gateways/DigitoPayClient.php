@@ -3,6 +3,7 @@
 namespace App\Services\Gateways;
 
 use App\Models\Gateway;
+use App\Models\IntegrationLog;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -64,6 +65,7 @@ class DigitoPayClient
 
     private function send(string $method, string $path, array $data): array
     {
+        $startedAt = microtime(true);
         try {
             $response = $this->http()->withToken($this->token())->$method($path, $data);
 
@@ -72,6 +74,7 @@ class DigitoPayClient
             }
         } catch (ConnectionException $e) {
             Log::error('DigitoPay: sem resposta', ['path' => $path, 'erro' => $e->getMessage()]);
+            $this->log($path, $startedAt, false, null, $e->getMessage(), $data);
             throw new DigitoPayException('A DigitoPay não respondeu.', false);
         }
 
@@ -79,10 +82,12 @@ class DigitoPayClient
         $body = is_array($body) ? $body : [];
 
         if ($response->successful() && ($body['success'] ?? true) !== false) {
+            $this->log($path, $startedAt, true, $response->status(), null, $data, $body);
             return $body;
         }
 
         $message = $this->errorMessage($body);
+        $this->log($path, $startedAt, false, $response->status(), $message, $data, $body);
         Log::error('DigitoPay: pedido recusado', ['path' => $path, 'http' => $response->status(), 'mensagem' => $message]);
 
         throw new DigitoPayException($message, $response->successful() || $response->clientError());
@@ -92,6 +97,7 @@ class DigitoPayClient
     {
         $gateway = Gateway::first();
         if (!$gateway?->digitoPayIsConfigured()) {
+            $this->log('/api/token/api', microtime(true), false, null, 'Chaves não cadastradas no painel');
             throw new DigitoPayException('As chaves da DigitoPay não estão cadastradas no painel.');
         }
 
@@ -105,24 +111,41 @@ class DigitoPayClient
             return $token;
         }
 
+        $startedAt = microtime(true);
         // Nada foi pedido ainda, então qualquer falha aqui é uma recusa segura
         try {
             $response = $this->http()->post('/api/token/api', $credentials);
         } catch (ConnectionException $e) {
             Log::error('DigitoPay: sem resposta no login', ['erro' => $e->getMessage()]);
+            $this->log('/api/token/api', $startedAt, false, null, $e->getMessage());
             throw new DigitoPayException('A DigitoPay não respondeu.');
         }
 
         $token = $response->json('accessToken');
         if (!$response->successful() || !is_string($token) || $token === '') {
             Log::error('DigitoPay: login recusado', ['http' => $response->status(), 'mensagem' => $response->json('mensagem')]);
+            $this->log('/api/token/api', $startedAt, false, $response->status(), 'Chaves recusadas');
             throw new DigitoPayException('A DigitoPay recusou as chaves cadastradas no painel.');
         }
+
+        $this->log('/api/token/api', $startedAt, true, $response->status(), 'Chaves aceitas');
 
         // A unidade de "expiration" não é documentada; um prazo curto e a renovação no 401 bastam
         Cache::put($cacheKey, $token, now()->addMinutes(4));
 
         return $token;
+    }
+
+    /** Só campos sem dado pessoal: nome, CPF, chave Pix e código copia e cola ficam de fora */
+    private function log(string $path, float $startedAt, bool $ok, ?int $status, ?string $message, array $request = [], array $response = []): void
+    {
+        $event = ['/api/token/api' => 'Login', '/api/deposit' => 'Gerar Pix', '/api/withdraw' => 'Enviar saque', '/api/getTransaction' => 'Consultar transação'][$path] ?? $path;
+        $fields = array_flip(['id', 'idempotencyKey', 'value', 'status', 'success', 'mensagem', 'message']);
+        $request = array_intersect_key($request, $fields);
+        $response = array_intersect_key($response, $fields);
+        $reference = $response['id'] ?? $request['id'] ?? $request['idempotencyKey'] ?? null;
+
+        IntegrationLog::record('DigitoPay', $event, $startedAt, $ok, $status, $message, $request, $response, is_scalar($reference) ? (string) $reference : null);
     }
 
     private function http(): PendingRequest
