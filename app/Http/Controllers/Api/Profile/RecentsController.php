@@ -15,7 +15,7 @@ class RecentsController extends Controller
     public function index()
     {
         $gamesPlayed = Order::where('user_id', auth('api')->id())->groupBy('game_uuid')->pluck('game_uuid');
-        $games = Game::whereIn('game_id', $gamesPlayed)->available()->get();
+        $games = Game::whereIn('game_id', $gamesPlayed)->available()->withStats()->get();
         if(count($games) > 0) {
             return response()->json(['games' => $games]);
         }

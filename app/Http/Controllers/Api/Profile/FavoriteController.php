@@ -16,7 +16,7 @@ class FavoriteController extends Controller
         $favoritesId = auth('api')->user()->favorites->pluck('game_id');
 
         if($favoritesId) {
-            $games = Game::whereIn('id', $favoritesId)->available()->get();
+            $games = Game::whereIn('id', $favoritesId)->available()->withStats()->get();
 
             return response([
                 'games' => $games

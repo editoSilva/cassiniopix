@@ -331,42 +331,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	</script> @endif
 
-<script>
-function checkTransactionStatus() {
-    fetch('/suitpay/consult-status-transaction', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}' // Garantir que o token CSRF seja enviado
-        },
-        body: JSON.stringify({
-            // Caso necessário, inclua parâmetros como idTransaction aqui
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        console.log('Status da transação recebido:', data);
-
-        if (data.status === 'PAID') {
-            console.log('Pagamento confirmado');
-            // Aqui, você pode parar a consulta, já que o pagamento foi confirmado
-            clearInterval(statusCheckInterval); // Parando a consulta a cada 3 segundos
-        } else if (data.status === 'pendente') {
-            console.log('Pagamento pendente...');
-        } else {
-            console.log('Status não reconhecido: ', data.status);
-        }
-    })
-    .catch(error => {
-        console.error('Erro ao consultar status da transação:', error);
-    });
-}
-
-// Configura a consulta a cada 3 segundos (3000 ms)
-const statusCheckInterval = setInterval(checkTransactionStatus, 3000);
-
-</script>
-
 <script>window.SBB_MODULOS = @json((object) \App\Services\Betting\Modules::enabled());</script>
 <script src="{{ asset('assets/js/modulos-menu.js') }}?v={{ @filemtime(public_path('assets/js/modulos-menu.js')) }}"></script>
 </body>

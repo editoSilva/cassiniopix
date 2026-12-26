@@ -23,7 +23,7 @@ class GameController extends Controller
      */
     public function index()
     {
-        $providers = Provider::with(['games', 'games.provider'])
+        $providers = Provider::with(['games' => fn ($query) => $query->withStats(), 'games.provider'])
             ->whereHas('games')
             ->orderBy('name', 'desc')
             ->where('status', 1)
@@ -41,6 +41,7 @@ class GameController extends Controller
         $featured_games = Game::with(['provider'])
             ->where('is_featured', 1)
             ->available()
+            ->withStats()
             ->get();
 
         return response()->json(['featured_games' => $featured_games]);
@@ -195,13 +196,14 @@ class GameController extends Controller
         }
 
         if (isset($request->searchTerm) && !empty($request->searchTerm) && strlen($request->searchTerm) > 2) {
-            $query->whereLike(['game_code', 'game_name', 'description', 'distribution', 'provider.name'], $request->searchTerm);
+            $query->whereLike(['game_code', 'game_name', 'distribution', 'provider.name'], $request->searchTerm);
         } else {
             $query->orderBy('views', 'desc');
         }
 
         $games = $query
             ->available()
+            ->withStats()
             ->paginate(12)->appends(request()->query());
 
         return response()->json(['games' => $games]);

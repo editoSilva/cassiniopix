@@ -17,10 +17,10 @@ class SearchGameController extends Controller
         $query->with(['provider']);
 
         if (isset($request->searchTerm) && !empty($request->searchTerm) && strlen($request->searchTerm) > 2) {
-            $query->whereLike(['game_code', 'game_name', 'game_id', 'description', 'distribution', 'provider.name'], $request->searchTerm);
+            $query->whereLike(['game_code', 'game_name', 'game_id', 'distribution', 'provider.name'], $request->searchTerm);
         }
 
-        $query->available();
+        $query->available()->withStats();
         $games = $query->orderBy('views', 'desc')->paginate(12)->appends(request()->query());
 
         return response()->json(['games' => $games]);

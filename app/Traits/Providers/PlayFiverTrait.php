@@ -39,7 +39,7 @@ trait PlayFiverTrait
             return null;
         }
 
-        Log::info('PlayFiver: abrindo jogo', ['game' => $game]);
+        Log::info('PlayFiver: abrindo jogo', ['game' => $game->id]);
 
         $payload = [
             'agentToken' => $keys->playfiver_token,
@@ -60,6 +60,7 @@ trait PlayFiverTrait
         try {
             // A whitelist de IP da PlayFiver é por IPv4
             $response = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->connectTimeout(5)
                 ->timeout(20)
                 ->acceptJson()
                 ->post(rtrim(config('services.playfiver.url'), '/') . '/api/v2/game_launch', $payload);

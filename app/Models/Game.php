@@ -52,6 +52,21 @@ class Game extends Model
             ->when($keys && !$keys->originals_enabled, fn (Builder $query) => $query->where('games.original', 0));
     }
 
+    /**
+     * Traz favoritos e curtidas na mesma consulta. Sem isso, cada jogo da lista faz até 4 consultas.
+     */
+    public function scopeWithStats(Builder $query): void
+    {
+        $query->withCount(['favorites', 'likes']);
+
+        if (auth('api')->check()) {
+            $mine = fn (Builder $query) => $query->where('user_id', auth('api')->id());
+            $query->withExists(['favorites as my_favorite' => $mine, 'likes as my_like' => $mine]);
+        }
+    }
+
+    protected $hidden = ['favorites_count', 'likes_count', 'my_favorite', 'my_like'];
+
     protected $appends = ['hasFavorite', 'totalFavorites', 'hasLike', 'totalLikes', 'dateHumanReadable', 'createdAt' ];
 
     /**
@@ -60,7 +75,7 @@ class Game extends Model
      */
     public function getTotalFavoritesAttribute()
     {
-        return $this->favorites()->count();
+        return (int) ($this->attributes['favorites_count'] ?? $this->favorites()->count());
     }
 
     /**
@@ -69,7 +84,7 @@ class Game extends Model
      */
     public function getTotalLikesAttribute()
     {
-        return $this->likes()->count();
+        return (int) ($this->attributes['likes_count'] ?? $this->likes()->count());
     }
 
     /**
@@ -78,6 +93,10 @@ class Game extends Model
      */
     public function getHasLikeAttribute()
     {
+        if (isset($this->attributes['my_like'])) {
+            return (bool) $this->attributes['my_like'];
+        }
+
         if(auth('api')->check() && !empty($this->attributes['id'])) {
             $like = GameLike::whereUserId(auth('api')->id())->where('game_id', $this->attributes['id'])->first();
             if(!empty($like)) {
@@ -94,6 +113,10 @@ class Game extends Model
      */
     public function getHasFavoriteAttribute()
     {
+        if (isset($this->attributes['my_favorite'])) {
+            return (bool) $this->attributes['my_favorite'];
+        }
+
        if(auth('api')->check() && !empty($this->attributes['id'])) {
            $favorite = GameFavorite::whereUserId(auth('api')->id())->where('game_id', $this->attributes['id'])->first();
            if(!empty($favorite)) {
