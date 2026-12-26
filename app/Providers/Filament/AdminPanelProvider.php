@@ -16,6 +16,7 @@ use App\Filament\Pages\LevelCommissionsPage;
 use App\Filament\Pages\LevelReportPage;
 use App\Filament\Pages\SettingMailPage;
 use App\Filament\Pages\SettingSpin;
+use App\Filament\Pages\AiPage;
 use App\Filament\Pages\WhatsappPage;
 use App\Filament\Resources\AffiliateWithdrawResource;
 use App\Filament\Resources\BannerResource;
@@ -185,6 +186,11 @@ class AdminPanelProvider extends PanelProvider
                                     ->label(fn (): string => 'WhatsApp')
                                     ->url(fn (): string => WhatsappPage::getUrl())
                                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.whatsapp')),
+                                NavigationItem::make('ai')
+                                    ->icon('heroicon-o-sparkles')
+                                    ->label(fn (): string => 'IA de relacionamento')
+                                    ->url(fn (): string => AiPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.ia')),
                             ])
                         : NavigationGroup::make()
                     ,

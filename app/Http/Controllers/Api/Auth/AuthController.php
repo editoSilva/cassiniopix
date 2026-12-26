@@ -9,6 +9,7 @@ use App\Traits\Affiliates\AffiliateHistoryTrait;
 use App\Http\Controllers\Controller;
 use App\Models\AffiliateHistory;
 use App\Models\User;
+use App\Services\Whatsapp\WhatsappOutbox;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Tymon\JWTAuth\Exceptions\JWTException;
@@ -91,6 +92,13 @@ class AuthController extends Controller
                     }
                 }
                 $this->createWallet($user);
+
+                // Um erro no WhatsApp não pode impedir o cadastro
+                try {
+                    WhatsappOutbox::welcome($user);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
 
                 if ($setting->disable_spin) {
                     if (!empty($request->spin_token)) {

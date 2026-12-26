@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AiDecision;
 use App\Models\User;
 use App\Models\WhatsappMessage;
 use App\Models\WhatsappSetting;
+use App\Services\Ai\PlayerAdvisor;
 use App\Services\Whatsapp\EvolutionClient;
 use Illuminate\Console\Command;
 use Illuminate\Support\Sleep;
@@ -28,12 +30,12 @@ class WhatsappSend extends Command
 
         $client = new EvolutionClient($setting);
         $limit = max(1, (int) $setting->per_minute);
-        // Promoção só em horário comercial; depósito sai a qualquer hora e na frente
+        // Promoção só em horário comercial; boas-vindas e depósito saem a qualquer hora e na frente
         $promotionsAllowed = now()->hour >= 9 && now()->hour < 21;
 
         $messages = WhatsappMessage::where('status', 'pending')
-            ->when(!$promotionsAllowed, fn ($query) => $query->where('kind', '!=', 'promotion'))
-            ->orderByRaw("kind = 'promotion'")
+            ->when(!$promotionsAllowed, fn ($query) => $query->whereNotIn('kind', WhatsappMessage::MARKETING))
+            ->orderByRaw("kind IN ('promotion', 'ai')")
             ->orderBy('id')
             ->limit($limit)
             ->get();
@@ -60,6 +62,15 @@ class WhatsappSend extends Command
             && !User::whereKey($message->user_id)->where('whatsapp_opt_in', true)->where('banned', 0)->exists()) {
             $message->update(['status' => 'canceled', 'error' => 'O jogador não autoriza mais promoções.']);
             return;
+        }
+
+        if ($message->kind === 'ai') {
+            $decision = AiDecision::firstWhere('whatsapp_message_id', $message->id);
+            $obstacle = $decision ? PlayerAdvisor::obstacle($decision) : 'A decisão da IA não existe mais.';
+            if ($obstacle) {
+                $message->update(['status' => 'canceled', 'error' => $obstacle]);
+                return;
+            }
         }
 
         try {

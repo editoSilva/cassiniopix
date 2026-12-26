@@ -36,7 +36,7 @@ class IntegrationLogsPage extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'Chamadas e webhooks da PlayFiver (jogos) e da DigitoPay (Pix), atualizados a cada 5 segundos. As chaves ficam ocultas e os registros são apagados depois de ' . IntegrationLog::KEEP_DAYS . ' dias.';
+        return 'Chamadas e webhooks da PlayFiver (jogos), da DigitoPay (Pix) e da OpenAI (mensagens), atualizados a cada 5 segundos. As chaves ficam ocultas e os registros são apagados depois de ' . IntegrationLog::KEEP_DAYS . ' dias.';
     }
 
     protected function getHeaderActions(): array
@@ -97,7 +97,7 @@ class IntegrationLogsPage extends Page implements HasTable
                 TextColumn::make('message')->label('Mensagem')->searchable()->limit(60)->wrap(),
             ])
             ->filters([
-                SelectFilter::make('provider')->label('Integração')->options(['PlayFiver' => 'PlayFiver', 'DigitoPay' => 'DigitoPay']),
+                SelectFilter::make('provider')->label('Integração')->options(['PlayFiver' => 'PlayFiver', 'DigitoPay' => 'DigitoPay', 'OpenAI' => 'OpenAI']),
                 // Só os webhooks gravam o IP de quem chamou
                 TernaryFilter::make('ip')->label('Tipo')->placeholder('Todos')
                     ->trueLabel('Webhooks recebidos')->falseLabel('Chamadas enviadas')

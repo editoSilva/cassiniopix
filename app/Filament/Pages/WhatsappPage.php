@@ -24,6 +24,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 
 class WhatsappPage extends Page implements HasTable
 {
@@ -35,7 +36,22 @@ class WhatsappPage extends Page implements HasTable
 
     protected static string $view = 'filament.pages.whatsapp-page';
 
+    /** O QR Code expira: depois deste número de atualizações (5 em 5 segundos) a página para de pedir outro */
+    private const MAX_POLLS = 36;
+
     public ?array $data = [];
+
+    #[Locked]
+    public ?string $connection = null;
+
+    #[Locked]
+    public ?string $qrCode = null;
+
+    #[Locked]
+    public bool $connecting = false;
+
+    #[Locked]
+    public int $polls = 0;
 
     public static function canAccess(): bool
     {
@@ -58,25 +74,31 @@ class WhatsappPage extends Page implements HasTable
                     Toggle::make('enabled')->label('Ativar envio de mensagens')->columnSpanFull(),
                     TextInput::make('base_url')->label('URL da Evolution API')->placeholder('https://evolution.seudominio.com')
                         ->url()->maxLength(191),
-                    TextInput::make('instance')->label('Nome da instância')->maxLength(191),
-                    TextInput::make('api_key')->label('Chave (apikey)')->password()->revealable()
+                    TextInput::make('instance')->label('Nome da instância')->maxLength(191)
+                        ->helperText('Escolha um nome. Se a instância não existir, o botão "Conectar WhatsApp" cria.'),
+                    TextInput::make('api_key')->label('Chave global (apikey)')->password()->revealable()
                         ->placeholder($setting->api_key ? 'Já cadastrada. Preencha só para trocar' : 'Digite a chave')
                         ->dehydrated(fn ($state) => filled($state)),
                     Select::make('api_version')->label('Versão')->options(['v2' => 'v2', 'v1' => 'v1'])->required()->selectablePlaceholder(false),
                     TextInput::make('per_minute')->label('Mensagens por minuto')->integer()->minValue(1)->maxValue(20)->required()
                         ->helperText('Quanto mais alto, maior o risco de o WhatsApp bloquear o número.'),
                 ])->columns(2),
+                Section::make('Boas-vindas')->schema([
+                    Toggle::make('welcome_enabled')->label('Enviar uma mensagem para quem acabou de se cadastrar'),
+                    Textarea::make('welcome_template')->label('Mensagem')->rows(4)->required()->maxLength(1000)
+                        ->helperText('Use {nome} e {site}. Cada número recebe uma única vez.'),
+                ]),
                 Section::make('Aviso de depósito confirmado')->schema([
                     Toggle::make('deposit_enabled')->label('Avisar o jogador quando o depósito for confirmado'),
                     Textarea::make('deposit_template')->label('Mensagem')->rows(4)->required()->maxLength(1000)
                         ->helperText('Use {nome} e {valor}. O bônus, se houver, é acrescentado no final.'),
                 ]),
                 Section::make('Autorização para promoções')->schema([
-                    Toggle::make('invite_enabled')->label('Convidar no aviso de depósito: "responda PROMO"')
-                        ->helperText('Ligue só depois de configurar o webhook abaixo.'),
-                    Placeholder::make('webhook')->label('Webhook para cadastrar na instância, com o evento MESSAGES_UPSERT')
+                    Toggle::make('invite_enabled')->label('Convidar nas boas-vindas e no aviso de depósito: "responda PROMO"')
+                        ->helperText('A IA e as promoções só alcançam quem respondeu PROMO. Ligue depois de configurar o webhook.'),
+                    Placeholder::make('webhook')->label('Webhook (evento MESSAGES_UPSERT)')
                         ->content(route('whatsapp.webhook', ['token' => $setting->webhook_token]))
-                        ->helperText('Com ele, quem responde PROMO passa a receber promoções e quem responde SAIR deixa de receber. Não divulgue este endereço.'),
+                        ->helperText('É cadastrado sozinho quando a instância é criada por aqui. Com ele, quem responde PROMO passa a receber promoções e quem responde SAIR deixa de receber. Não divulgue este endereço.'),
                 ]),
             ])
             ->statePath('data');
@@ -84,17 +106,122 @@ class WhatsappPage extends Page implements HasTable
 
     public function submit(): void
     {
+        if ($this->persist()) {
+            Notification::make()->title('Configurações salvas')->success()->send();
+        }
+    }
+
+    private function persist(): bool
+    {
         $setting = WhatsappSetting::current();
         $setting->fill($this->form->getState());
 
         if ($setting->enabled && !$setting->isConfigured()) {
             Notification::make()->title('Preencha a URL, a chave e a instância para ativar')->danger()->send();
-            return;
+            return false;
         }
 
         $setting->save();
         $this->data['api_key'] = null;
-        Notification::make()->title('Configurações salvas')->success()->send();
+
+        return true;
+    }
+
+    /** Chamado quando a página termina de abrir, para uma Evolution fora do ar não travar a tela */
+    public function loadConnection(): void
+    {
+        $setting = WhatsappSetting::current();
+        if (!$setting->isConfigured()) {
+            return;
+        }
+
+        try {
+            $this->connection = (new EvolutionClient($setting))->state();
+        } catch (\Throwable $e) {
+            $this->connection = $e->getCode() === 404 ? 'missing' : 'error';
+        }
+    }
+
+    /** Cria a instância, se ela ainda não existir, e mostra o QR Code */
+    public function connect(): void
+    {
+        if (!$this->persist()) {
+            return;
+        }
+
+        try {
+            $client = new EvolutionClient(WhatsappSetting::current());
+            $this->loadConnection();
+
+            if ($this->connection === 'open') {
+                Notification::make()->title('Este WhatsApp já está conectado')->success()->send();
+                return;
+            }
+
+            if ($this->connection === 'missing') {
+                $this->qrCode = $client->create();
+                $this->registerWebhook($client);
+            } else {
+                $this->qrCode = $client->connect();
+            }
+            $this->connection = 'connecting';
+            $this->connecting = true;
+            $this->polls = 0;
+        } catch (\Throwable $e) {
+            $this->stopConnecting();
+            Notification::make()->title('Não foi possível conectar')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function refreshQrCode(): void
+    {
+        if (!$this->connecting) {
+            return;
+        }
+
+        try {
+            $client = new EvolutionClient(WhatsappSetting::current());
+            $this->connection = $client->state();
+
+            if ($this->connection === 'open') {
+                $this->stopConnecting();
+                $enabled = WhatsappSetting::current()->enabled;
+                Notification::make()->title('WhatsApp conectado')
+                    ->body($enabled ? null : 'Falta ligar "Ativar envio de mensagens" e salvar.')->success()->send();
+                return;
+            }
+            if (++$this->polls >= self::MAX_POLLS) {
+                $this->stopConnecting();
+                Notification::make()->title('O QR Code expirou')->body('Clique em "Conectar WhatsApp" para gerar outro.')->warning()->send();
+                return;
+            }
+
+            $this->qrCode = $client->connect() ?? $this->qrCode;
+        } catch (\Throwable $e) {
+            $this->stopConnecting();
+            Notification::make()->title('Falha ao atualizar o QR Code')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function stopConnecting(): void
+    {
+        $this->connecting = false;
+        $this->qrCode = null;
+    }
+
+    private function registerWebhook(EvolutionClient $client): void
+    {
+        $url = route('whatsapp.webhook', ['token' => WhatsappSetting::current()->webhook_token]);
+
+        try {
+            $client->setWebhook($url);
+            in_array(parse_url($url, PHP_URL_HOST), ['localhost', '127.0.0.1'], true)
+                ? Notification::make()->title('Webhook cadastrado com endereço local')
+                    ->body('A Evolution só alcança este site se ele estiver publicado. Em produção, confira o APP_URL.')->warning()->send()
+                : Notification::make()->title('Webhook configurado')->success()->send();
+        } catch (\Throwable $e) {
+            Notification::make()->title('O webhook não foi configurado')->body($e->getMessage())->danger()->persistent()->send();
+        }
     }
 
     protected function getHeaderActions(): array
@@ -106,13 +233,42 @@ class WhatsappPage extends Page implements HasTable
                 ->color('info')
                 ->action(function () {
                     try {
-                        $state = (new EvolutionClient(WhatsappSetting::current()))->state();
+                        $this->connection = $state = (new EvolutionClient(WhatsappSetting::current()))->state();
                         $state === 'open'
                             ? Notification::make()->title('WhatsApp conectado')->success()->send()
                             : Notification::make()->title('A Evolution respondeu, mas o WhatsApp não está conectado')
-                                ->body("Estado: {$state}. Leia o QR Code na Evolution.")->warning()->send();
+                                ->body("Estado: {$state}. Use o botão \"Conectar WhatsApp\".")->warning()->send();
                     } catch (\Throwable $e) {
                         Notification::make()->title('Falha na conexão')->body($e->getMessage())->danger()->send();
+                    }
+                }),
+            Action::make('webhook')
+                ->label('Configurar webhook')
+                ->icon('heroicon-o-link')
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription('Só é preciso para uma instância que já existia. Se outro sistema usa o webhook desta instância, ele deixa de receber os avisos.')
+                ->action(function () {
+                    try {
+                        $this->registerWebhook(new EvolutionClient(WhatsappSetting::current()));
+                    } catch (\Throwable $e) {
+                        Notification::make()->title('Não foi possível configurar')->body($e->getMessage())->danger()->send();
+                    }
+                }),
+            Action::make('logout')
+                ->label('Desconectar')
+                ->icon('heroicon-o-arrow-right-on-rectangle')
+                ->color('danger')
+                ->visible(fn () => $this->connection === 'open')
+                ->requiresConfirmation()
+                ->modalDescription('O número sai desta instância. Para voltar a enviar, será preciso ler um novo QR Code.')
+                ->action(function () {
+                    try {
+                        (new EvolutionClient(WhatsappSetting::current()))->logout();
+                        $this->connection = 'close';
+                        Notification::make()->title('WhatsApp desconectado')->success()->send();
+                    } catch (\Throwable $e) {
+                        Notification::make()->title('Não foi possível desconectar')->body($e->getMessage())->danger()->send();
                     }
                 }),
             Action::make('test_message')

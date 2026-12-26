@@ -7,9 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WhatsappMessage extends Model
 {
+    /** Só para quem autorizou, e em horário comercial */
+    public const MARKETING = ['promotion', 'ai'];
+
     public const KINDS = [
+        'welcome' => 'Boas-vindas',
         'deposit' => 'Depósito',
         'promotion' => 'Promoção',
+        'ai' => 'IA',
         'system' => 'Resposta automática',
     ];
 

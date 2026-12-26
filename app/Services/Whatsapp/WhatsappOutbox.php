@@ -3,6 +3,7 @@
 namespace App\Services\Whatsapp;
 
 use App\Helpers\Core as Helper;
+use App\Models\AiDecision;
 use App\Models\Promotion;
 use App\Models\PromotionUse;
 use App\Models\Transaction;
@@ -16,6 +17,47 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class WhatsappOutbox
 {
+    private const INVITE = "\n\nPara receber nossas promoções por aqui, responda PROMO.";
+
+    public static function welcome(User $user): void
+    {
+        $setting = WhatsappSetting::current();
+        $phone = self::normalizePhone($user->phone);
+        if (!$setting->enabled || !$setting->welcome_enabled || !$phone) {
+            return;
+        }
+
+        // Uma vez por número: o telefone do cadastro não é verificado e pode ser de outra pessoa
+        WhatsappMessage::firstOrCreate(['dedupe_key' => 'welcome:' . $phone], [
+            'user_id' => $user->id,
+            'kind' => 'welcome',
+            'phone' => $phone,
+            'body' => self::fill($setting->welcome_template, $user) . ($setting->invite_enabled ? self::INVITE : ''),
+        ]);
+    }
+
+    /** Coloca na fila a mensagem escrita pela IA */
+    public static function advice(AiDecision $decision): void
+    {
+        $user = $decision->user;
+        $body = self::fill($decision->body, $user);
+        if ($decision->promotion) {
+            $body .= "\n\n" . $decision->promotion->title;
+        }
+        $body .= "\n" . url('/') . "\n\nProibido para menores de 18 anos. Jogue com responsabilidade."
+            . "\nPara não receber mais, responda SAIR.";
+
+        $message = WhatsappMessage::firstOrCreate(['dedupe_key' => 'ai:' . $decision->id], [
+            'user_id' => $user->id,
+            'promotion_id' => $decision->promotion_id,
+            'kind' => 'ai',
+            'phone' => self::normalizePhone($user->phone)
+                ?? throw new \RuntimeException('O telefone do jogador não é válido.'),
+            'body' => $body,
+        ]);
+        $decision->update(['status' => 'approved', 'whatsapp_message_id' => $message->id]);
+    }
+
     public static function depositConfirmed(Transaction $transaction): void
     {
         $setting = WhatsappSetting::current();
@@ -32,7 +74,7 @@ class WhatsappOutbox
             $body .= "\n\nVocê também recebeu " . Helper::amountFormatDecimal($bonus) . ' de bônus.';
         }
         if ($setting->invite_enabled && !$user->whatsapp_opt_in) {
-            $body .= "\n\nPara receber nossas promoções por aqui, responda PROMO.";
+            $body .= self::INVITE;
         }
 
         WhatsappMessage::firstOrCreate(['dedupe_key' => 'deposit:' . $transaction->id], [
@@ -121,8 +163,12 @@ class WhatsappOutbox
 
     private static function fill(string $template, User $user, array $values = []): string
     {
-        $firstName = strtok(trim((string) $user->name), ' ') ?: 'jogador';
+        $firstName = strtok(trim((string) $user->name), ' ');
+        // O cadastro do site grava o e-mail no lugar do nome
+        if (!$firstName || str_contains($firstName, '@')) {
+            $firstName = 'jogador';
+        }
 
-        return strtr($template, $values + ['{nome}' => $firstName]);
+        return strtr($template, $values + ['{nome}' => $firstName, '{site}' => Helper::getSetting()->software_name ?: config('app.name')]);
     }
 }
