@@ -43,7 +43,7 @@ class PlayFiverSync extends Command
     ];
 
     /** Rinha de galo ao vivo (briga real de animais): nunca é adicionada */
-    private const BLOCKED_CODES = '/^CMCOCKFIGHT/i';
+    private const BLOCKED_CODES = '/^56rfryhujhj/i';
 
     public function handle(): int
     {
