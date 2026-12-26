@@ -333,6 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 @include('partials.idiomas')
 <script>window.SBB_MODULOS = @json((object) \App\Services\Betting\Modules::enabled());</script>
+<script src="{{ asset('assets/js/exige-login.js') }}?v={{ @filemtime(public_path('assets/js/exige-login.js')) }}"></script>
 <script src="{{ asset('assets/js/modulos-menu.js') }}?v={{ @filemtime(public_path('assets/js/modulos-menu.js')) }}"></script>
 </body>
 
