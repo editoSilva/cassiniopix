@@ -2,15 +2,17 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\FetchesPlayFiverCatalog;
 use App\Models\Game;
 use App\Models\GamesKey;
 use App\Models\Provider;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 class PlayFiverSync extends Command
 {
+    use FetchesPlayFiverCatalog;
+
     protected $signature = 'playfiver:sync
         {--oficiais : Também adiciona jogos novos dos provedores OFICIAL (usam carteiras separadas na PlayFiver)}
         {--provedor= : Só adiciona os jogos novos deste provedor, sem mexer nos já cadastrados (ex.: "OFICIAL - CQ9 Live")}
@@ -95,7 +97,8 @@ class PlayFiverSync extends Command
                     'game_code' => $item['game_code'],
                     'original' => (bool) $item['original'],
                 ];
-                if (!$item['status']) {
+                // Jogo que passou a ser original fica desativado, para ser ligado à mão no painel
+                if (!$item['status'] || ($item['original'] && !$game->original)) {
                     $attributes['status'] = 0;
                 }
                 $this->save($game, $attributes);
@@ -163,28 +166,6 @@ class PlayFiverSync extends Command
         return in_array('BRL', $item['currency'] ?? [], true) && !preg_match(self::BLOCKED_CODES, $item['game_code']);
     }
 
-    private function fetchCatalog(): ?array
-    {
-        try {
-            $response = Http::withOptions(['force_ip_resolve' => 'v4'])
-                ->timeout(120)
-                ->acceptJson()
-                ->get(rtrim(config('services.playfiver.url'), '/') . '/api/v2/games');
-        } catch (\Throwable $e) {
-            $this->error('Falha de conexão com a PlayFiver: ' . $e->getMessage());
-            return null;
-        }
-
-        $items = $response->json('data');
-        // Sem catálogo válido não mexe em nada, senão desativaria todos os jogos
-        if (!$response->successful() || !is_array($items) || count($items) === 0) {
-            $this->error("A PlayFiver não devolveu o catálogo (HTTP {$response->status()}).");
-            return null;
-        }
-
-        return $items;
-    }
-
     private function match(Game $game, array $candidates, array $byCode, array $byName): ?int
     {
         foreach ([[$byCode, strtolower($game->game_id)], [$byName, $this->normalize($game->game_name)]] as [$index, $needle]) {
@@ -213,7 +194,8 @@ class PlayFiverSync extends Command
             'cover' => 'playfiver-img' . parse_url((string) $item['image_url'], PHP_URL_PATH),
             'distribution' => 'play_fiver',
             'original' => (bool) $item['original'],
-            'status' => 1,
+            // Original entra desativado, para ser ligado à mão no painel
+            'status' => $item['original'] ? 0 : 1,
             'show_home' => 0,
         ]);
 
