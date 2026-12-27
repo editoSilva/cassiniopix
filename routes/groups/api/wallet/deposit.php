@@ -7,6 +7,6 @@ Route::prefix('deposit')
     ->group(function ()
     {
         Route::get('/', [DepositController::class, 'index']);
-        Route::post('/payment', [DepositController::class, 'submitPayment']);
+        Route::post('/payment', [DepositController::class, 'submitPayment'])->middleware('throttle:money');
     });
 

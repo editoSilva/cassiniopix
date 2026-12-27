@@ -5,7 +5,6 @@ namespace App\Providers\Filament;
 use Althinect\FilamentSpatieRolesPermissions\FilamentSpatieRolesPermissionsPlugin;
 use App\Filament\Pages\AdvancedPage;
 use App\Filament\Pages\BettingModulesPage;
-use App\Filament\Pages\SuitPayPaymentPage;
 use App\Filament\Pages\DailyClosingsPage;
 use App\Filament\Pages\GamesKeyPage;
 use App\Filament\Pages\GatewayPage;

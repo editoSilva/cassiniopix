@@ -3,3 +3,11 @@
 
 /vendor
 /.env
+
+# Segredos: nunca versionar
+/.env.*
+/storage/dotenv-editor
+*.p12
+*.pfx
+*.pem
+/BANCO DE DADOS E ARQUIVO TXT

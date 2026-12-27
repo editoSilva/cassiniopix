@@ -17,6 +17,11 @@ class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()->hasRole('admin');
+    }
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationLabel = 'Histórico de Partidas';

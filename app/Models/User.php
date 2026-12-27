@@ -191,7 +191,7 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->hasRole(['admin', 'afiliado']);
+        return !$this->banned && $this->hasRole($panel->getId() === 'admin' ? 'admin' : ['admin', 'afiliado']);
     }
 
     /**

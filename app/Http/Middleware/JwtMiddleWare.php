@@ -16,6 +16,10 @@ class JWTMiddleWare
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if(auth('api')->check() && auth('api')->user()->banned) {
+            return response()->json(['error' => 'Conta bloqueada'], 403);
+        }
+
         if(auth('api')->check()) {
             return $next($request);
         }

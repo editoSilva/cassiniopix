@@ -8,5 +8,5 @@ Route::prefix('withdraw')
     ->group(function ()
     {
         Route::get('/', [WithdrawController::class, 'index']);
-        Route::post('/request', [WalletController::class, 'requestWithdrawal']);
+        Route::post('/request', [WalletController::class, 'requestWithdrawal'])->middleware('throttle:money');
     });

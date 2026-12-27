@@ -18,12 +18,6 @@ Route::prefix('featured')
         Route::any('/games', [GameController::class, 'featured']);
     });
 
-Route::prefix('vgames')
-    ->group(function ()
-    {
-        Route::any('/{token}/{action}', [GameController::class, 'sourceProvider']);
-    });
-
 Route::prefix('casinos')
     ->group(function ()
     {

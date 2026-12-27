@@ -33,7 +33,7 @@ class ProfileController extends Controller
     public function updateName(Request $request)
     {
         $rules = [
-            'name' => 'required',
+            'name' => 'required|string|max:100',
         ];
 
         $validator = \Validator::make($request->all(), $rules);
@@ -53,7 +53,7 @@ class ProfileController extends Controller
     public function uploadAvatar(Request $request)
     {
         $rules = [
-            'avatar' => ['required','image','mimes:jpg,png,jpeg'],
+            'avatar' => ['required','image','mimes:jpg,png,jpeg', 'max:4096'],
         ];
 
         $validator = \Validator::make($request->all(), $rules);

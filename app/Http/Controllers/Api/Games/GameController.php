@@ -48,43 +48,6 @@ class GameController extends Controller
     }
 
     /**
-     * Source Provider
-     *
-     * @dev victormsalatiel
-     * @param Request $request
-     * @param $token
-     * @param $action
-     * @return \Illuminate\Http\JsonResponse|void
-     */
-    public function sourceProvider(Request $request, $token, $action)
-    {
-        $tokenOpen = \Helper::DecToken($token);
-        $validEndpoints = ['session', 'icons', 'spin', 'freenum'];
-
-        if (in_array($action, $validEndpoints)) {
-            if (isset($tokenOpen['status']) && $tokenOpen['status']) {
-                $game = Game::whereStatus(1)->where('game_code', $tokenOpen['game'])->first();
-                if (!empty($game)) {
-                    $controller = \Helper::createController($game->game_code);
-
-                    switch ($action) {
-                        case 'session':
-                            return $controller->session($token);
-                        case 'spin':
-                            return $controller->spin($request, $token);
-                        case 'freenum':
-                            return $controller->freenum($request, $token);
-                        case 'icons':
-                            return $controller->icons();
-                    }
-                }
-            }
-        } else {
-            return response()->json([], 500);
-        }
-    }
-
-    /**
      * @dev victormsalatiel
      * Store a newly created resource in storage.
      */
@@ -159,6 +122,9 @@ class GameController extends Controller
                 case 'play_fiver':
                     if (!auth('api')->check()) {
                         return response()->json(['error' => 'Faça login para jogar', 'status' => false], 401);
+                    }
+                    if (auth('api')->user()->banned) {
+                        return response()->json(['error' => 'Conta bloqueada', 'status' => false], 403);
                     }
 
                     $gameUrl = self::playFiverLaunch($game, auth('api')->user());

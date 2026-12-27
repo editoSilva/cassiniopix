@@ -10,19 +10,20 @@ use App\Http\Controllers\Controller;
 use App\Models\AffiliateHistory;
 use App\Models\User;
 use App\Services\Whatsapp\WhatsappOutbox;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Tymon\JWTAuth\Exceptions\JWTException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
     use AffiliateHistoryTrait;
+
+    private const RESET_MINUTES = 15;
 
     /**
      * Create a new AuthController instance.
@@ -42,13 +43,20 @@ class AuthController extends Controller
     public function login()
     {
         try {
-            $credentials = request(['email', 'password']);
+            $credentials = request()->validate(['email' => 'required|string|max:191', 'password' => 'required|string|max:191']);
 
             if (!$token = auth('api')->attempt($credentials)) {
                 return response()->json(['error' => trans('Check credentials')], 400);
             }
 
+            if (auth('api')->user()->banned) {
+                auth('api')->logout();
+                return response()->json(['error' => 'Conta bloqueada'], 403);
+            }
+
             return $this->respondWithToken($token);
+        } catch (ValidationException) {
+            return response()->json(['error' => trans('Check credentials')], 400);
         } catch (JWTException $e) {
             return response()->json([
                 'error' => 'Could not create token'
@@ -67,10 +75,10 @@ class AuthController extends Controller
             $setting = \Helper::getSetting();
 
             $rules = [
-                'cpf'          => 'required|string',
-                'phone'        => 'required|string',
-                'email'        => 'required|email|unique:users',
-                'password'     => ['required', Rules\Password::min(6)],
+                'cpf'          => 'required|string|max:20',
+                'phone'        => 'required|string|max:30',
+                'email'        => 'required|string|email|max:191|unique:users',
+                'password'     => ['required', 'string', 'max:191', Rules\Password::min(6)],
                 'term_a'       => 'required',
             ];
 
@@ -84,7 +92,7 @@ class AuthController extends Controller
             $userData['name'] = $request->email;  // Usar um nome padrão ou adicionar campo no formulário
 
             if ($user = User::create($userData)) {
-                if (isset($request->reference_code) && !empty($request->reference_code)) {
+                if (is_string($request->reference_code) && $request->reference_code !== '') {
                     $checkAffiliate = User::where('inviter_code', $request->reference_code)->first();
                     if (!empty($checkAffiliate)) {
                         $user->update(['inviter' => $checkAffiliate->id]);
@@ -101,24 +109,8 @@ class AuthController extends Controller
                 }
 
                 if ($setting->disable_spin) {
-                    if (!empty($request->spin_token)) {
-                        try {
-                            $str = base64_decode($request->spin_token);
-                            $obj = json_decode($str);
-
-                            $spin_run = SpinRuns::where([
-                                'key'   => $obj->signature,
-                                'nonce' => $obj->nonce
-                            ])->first();
-
-                            $data = $spin_run->prize;
-                            $obj = json_decode($data);
-                            $value = $obj->value;
-
-                            Wallet::where('user_id', $user->id)->increment('balance_bonus', $value);
-                        } catch (\Exception $e) {
-                            return response()->json(['error' => $e->getMessage()], 400);
-                        }
+                    if (is_string($request->spin_token)) {
+                        $this->redeemSpin($user, $request->spin_token);
                     }
                 }
 
@@ -131,9 +123,26 @@ class AuthController extends Controller
                 return $this->respondWithToken($token);
             }
         } catch (\Exception $e) {
-            return response()->json([
-                'error' => $e->getMessage()
-            ], 400);
+            // O detalhe do erro vai para o log: pode ter dados do banco
+            report($e);
+            return response()->json(['error' => 'Não foi possível concluir o cadastro. Tente novamente.'], 400);
+        }
+    }
+
+    /** Credita o prêmio da roleta. Apagar o giro antes de pagar garante que ele só vale uma vez. */
+    private function redeemSpin(User $user, string $token): void
+    {
+        $data = json_decode((string) base64_decode($token), true);
+        $key = $data['signature'] ?? null;
+        $nonce = $data['nonce'] ?? null;
+        if (!is_string($key) || !is_string($nonce)) {
+            return;
+        }
+
+        $run = SpinRuns::where(['key' => $key, 'nonce' => $nonce])->first();
+        $value = (float) (json_decode((string) $run?->prize, true)['value'] ?? 0);
+        if ($value > 0 && SpinRuns::whereKey($run->id)->delete() === 1) {
+            Wallet::where('user_id', $user->id)->increment('balance_bonus', $value);
         }
     }
 
@@ -187,54 +196,55 @@ class AuthController extends Controller
 
     public function submitForgetPassword(Request $request)
     {
-        $request->validate(['email' => 'required|email']);
+        $request->validate(['email' => 'required|string|email|max:191']);
 
-        $user = DB::table('users')->where('email', $request->email)->first();
+        // A resposta é a mesma com ou sem conta, para não revelar quem é cliente
+        $answer = response()->json(['status' => true, 'message' => 'We have emailed your password reset link!'], 200);
+        $user = User::where('email', $request->email)->first();
         if (!$user) {
-            return response()->json(['status' => false, 'message' => 'Email not found.'], 404);
+            return $answer;
         }
 
+        // No banco fica só o hash: quem ler a tabela não consegue usar o link
         $token = Str::random(60);
-        $expiresAt = Carbon::now()->addMinutes(5);
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $user->email],
+            ['token' => hash('sha256', $token), 'created_at' => now()]
+        );
 
-        DB::transaction(function () use ($request, $token, $expiresAt) {
-            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-            DB::table('password_reset_tokens')->insert([
-                'email' => $request->email,
-                'token' => $token,
-                'created_at' => Carbon::now(),
-                'expires_at' => $expiresAt
-            ]);
-
-            Mail::send('emails.forget-password', ['token' => $token, 'resetLink' => url('/reset-password/' . $token)], function ($message) use ($request) {
-                $message->to($request->email)->subject('Reset Password');
+        // Endereço fixo do site: o cabeçalho Host vem do visitante e poderia levar o link para outro domínio
+        $link = rtrim(config('app.url'), '/') . '/reset-password/' . $token;
+        try {
+            Mail::send('emails.forget-password', ['token' => $token, 'resetLink' => $link], function ($message) use ($user) {
+                $message->to($user->email)->subject('Reset Password');
             });
-        });
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
-        return response()->json(['status' => true, 'message' => 'We have emailed your password reset link!'], 200);
+        return $answer;
     }
 
     public function submitResetPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email',
-            'token' => 'required',
-            'password' => 'required|string|min:6|confirmed'
+            'email' => 'required|string|email|max:191',
+            'token' => 'required|string',
+            'password' => 'required|string|min:6|max:191|confirmed'
         ]);
 
-        $tokenData = DB::table('password_reset_tokens')
-                       ->where('token', $request->token)
-                       ->where('expires_at', '>', Carbon::now())
-                       ->first();
-
-        if (!$tokenData || $tokenData->email !== $request->email) {
+        // Apagar o token antes de trocar a senha garante um único uso
+        $valid = DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->where('token', hash('sha256', $request->token))
+            ->where('created_at', '>', now()->subMinutes(self::RESET_MINUTES))
+            ->delete();
+        $user = $valid ? User::where('email', $request->email)->first() : null;
+        if (!$user) {
             return response()->json(['error' => 'Invalid or expired token.'], 400);
         }
 
-        $user = User::where('email', $request->email)->firstOrFail();
-        $user->password = Hash::make($request->password);
-        $user->save();
-        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+        $user->update(['password' => $request->password]);
 
         return response()->json(['status' => true, 'message' => 'Your password has been changed!'], 200);
     }

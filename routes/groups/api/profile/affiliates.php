@@ -8,5 +8,5 @@ Route::prefix('affiliates')
     {
         Route::get('/', [AffiliateController::class, 'index']);
         Route::get('/generate', [AffiliateController::class, 'generateCode']);
-        Route::post('/request', [AffiliateController::class, 'makeRequest']);
+        Route::post('/request', [AffiliateController::class, 'makeRequest'])->middleware('throttle:money');
     });

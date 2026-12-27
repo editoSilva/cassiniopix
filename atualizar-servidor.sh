@@ -92,6 +92,7 @@ main() {
     cp -p "$BACKUP_DIR/env" .env
 
     echo ">> 5/6 Atualizando o banco"
+    docker exec setup-php composer install --no-interaction --prefer-dist --optimize-autoloader
     artisan optimize:clear
     artisan migrate --force
 

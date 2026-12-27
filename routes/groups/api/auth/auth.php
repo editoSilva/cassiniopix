@@ -5,11 +5,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::group(['middleware' => 'api'], function () {
 
-    Route::post('login', [AuthController::class, 'login']);
-    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 
-    Route::post('forget-password', [AuthController::class, 'submitForgetPassword']);
-    Route::post('reset-password/{token}', [AuthController::class, 'submitResetPassword']);
+    Route::post('forget-password', [AuthController::class, 'submitForgetPassword'])->middleware('throttle:password');
+    Route::post('reset-password/{token}', [AuthController::class, 'submitResetPassword'])->middleware('throttle:password');
 
     Route::group(['middleware' => ['auth.jwt']], function () {
         Route::get('verify', [AuthController::class, 'verify']); // verifica se está autenticado

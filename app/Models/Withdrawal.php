@@ -13,6 +13,17 @@ Withdrawal extends Model
 {
     use HasFactory, HasPaidAt;
 
+    public const PIX_TYPES = ['document', 'email', 'phoneNumber', 'randomKey'];
+
+    public static function pixKeyRules(mixed $type): array
+    {
+        return match ($type) {
+            'document' => ['required', 'string', 'cpf_ou_cnpj'],
+            'email' => ['required', 'string', 'email', 'max:191'],
+            default => ['required', 'string', 'max:191'],
+        };
+    }
+
     /**
      * The database table used by the model.
      *

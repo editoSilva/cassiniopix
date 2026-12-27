@@ -7,6 +7,7 @@ use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvi
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 class RouteServiceProvider extends ServiceProvider
 {
@@ -28,6 +29,14 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+
+        // Por conta e por IP: segura tanto a tentativa de senhas quanto a de vários e-mails
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by('conta:' . Str::lower(Str::limit((string) json_encode($request->input('email')), 200, '')) . '|' . $request->ip()),
+            Limit::perMinute(30)->by('ip:' . $request->ip()),
+        ]);
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('money', fn (Request $request) => Limit::perMinute(10)->by(auth('api')->id() ?: $request->ip()));
 
         $this->routes(function () {
             Route::middleware('api')

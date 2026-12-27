@@ -50,6 +50,7 @@ else
 fi
 grep -qE '^APP_PORT=' .env || echo "APP_PORT=$APP_PORT" >> .env
 sed -i "s#^APP_ENV=.*#APP_ENV=production#" .env
+sed -i "s#^APP_DEBUG=.*#APP_DEBUG=false#" .env
 
 # 4) Sobe os containers
 echo ">> Subindo containers..."

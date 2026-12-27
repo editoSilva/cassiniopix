@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Missions;
 
 use App\Http\Controllers\Controller;
 use App\Models\MissionUser;
+use App\Models\Wallet;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class MissionUserController extends Controller
@@ -31,7 +33,7 @@ class MissionUserController extends Controller
     public function store(Request $request)
     {
         $rules = [
-            'mission_id' => 'required',
+            'mission_id' => 'required|integer|exists:missions,id',
         ];
 
         $validator = Validator::make($request->all(), $rules);
@@ -39,10 +41,15 @@ class MissionUserController extends Controller
             return response()->json($validator->errors(), 400);
         }
 
-        $createData = MissionUser::create([
-            'user_id' => auth('api')->id(),
-            'mission_id' => $request->mission_id
-        ]);
+        // Uma vez por missão: inscrições repetidas pagariam o prêmio várias vezes
+        $createData = DB::transaction(function () use ($request) {
+            Wallet::whereUserId(auth('api')->id())->lockForUpdate()->first();
+
+            return MissionUser::firstOrCreate([
+                'user_id' => auth('api')->id(),
+                'mission_id' => (int) $request->mission_id,
+            ]);
+        });
 
         if($createData) {
             return response()->json(['status' => true, 'message' => '']);

@@ -15,11 +15,16 @@ return [
     |
     */
 
-    'paths' => ['*'],
+    'paths' => ['api/*'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Só o próprio site, com e sem www
+    'allowed_origins' => (function () {
+        $url = rtrim((string) env('APP_URL'), '/');
+
+        return array_values(array_unique([$url, str_replace('://www.', '://', $url), preg_replace('#://(?!www\.)#', '://www.', $url)]));
+    })(),
 
     'allowed_origins_patterns' => [],
 

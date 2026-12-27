@@ -1,13 +1,10 @@
 <?php
 
-use App\Http\Controllers\Api\Games\GameController;
 use App\Http\Controllers\Api\Profile\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
-use App\Traits\Gateways\EfiTrait;
-use Illuminate\Support\Facades\Cache;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,15 +21,6 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-
-Route::get('teste', function () {
-    $trait = new class {
-        use EfiTrait;
-    };
-
-    $data = $trait->payPix();
-    return response()->json($data);
-});
 
 /*
  * Auth Route with JWT
@@ -75,7 +63,6 @@ Route::prefix('categories')
     
 include_once(__DIR__ . '/groups/api/games/index.php');
 include_once(__DIR__ . '/groups/api/gateways/digitopay.php');
-include_once(__DIR__ . '/groups/api/gateways/suitpay.php');
 
 Route::prefix('search')
     ->group(function ()
@@ -113,9 +100,3 @@ Route::prefix('spin')
         include_once(__DIR__ . '/groups/api/spin/index.php');
     })
     ->name('landing.spin.');
-
-
-
-    Route::get('teste-games', function() {
-        return Cache::get('opem-game');
-    });

@@ -38,6 +38,10 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.env') !== 'local') {
             URL::forceScheme('https');
         }
+        // A tela de erro detalhada mostra senhas e chaves: nunca em produção, mesmo com o .env errado
+        if (config('app.env') === 'production') {
+            config(['app.debug' => false]);
+        }
 
         Schema::defaultStringLength(191);
 
