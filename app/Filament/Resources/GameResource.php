@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\GameResource\Pages;
 use App\Filament\Resources\GameResource\RelationManagers;
+use App\Filament\Tables\Columns\FastToggleColumn;
 use App\Models\Game;
 use App\Models\Provider;
 use Filament\Forms;
@@ -14,6 +15,7 @@ use Filament\Tables;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class GameResource extends Resource
 {
@@ -133,10 +135,13 @@ class GameResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            // Sem a opção "Todos": desenhar mais de 3 mil jogos de uma vez trava a página
+            ->paginationPageOptions([10, 25, 50, 100])
             ->columns([
                 Tables\Columns\ImageColumn::make('cover')
                 ->label('Capa')
                 ->checkFileExistence(false)
+                ->extraImgAttributes(['loading' => 'lazy'])
                 //->disk('media')
                 ,
                 Tables\Columns\TextColumn::make('provider.name')
@@ -160,14 +165,15 @@ class GameResource extends Resource
                     ->color('info')
                     ->formatStateUsing(fn (?string $state): string => \Helper::getDistribution()[$state] ?? (string) $state)
                     ->sortable(),
-                Tables\Columns\ToggleColumn::make('show_home')
+                FastToggleColumn::make('show_home')
                     ->afterStateUpdated(function ($record, $state) {
                         if($state == 1) {
                             $record->update(['status' => 1]);
                         }
                     })
+                    ->alsoTurnsOn('status')
                     ->label('Exibir na Home'),
-                Tables\Columns\ToggleColumn::make('is_featured')
+                FastToggleColumn::make('is_featured')
                     ->label('Destaques'),
                 Tables\Columns\TextColumn::make('game_code')
                     ->label('Código')
@@ -177,7 +183,7 @@ class GameResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Tipo')
                     ->searchable(),
-                Tables\Columns\ToggleColumn::make('status')
+                FastToggleColumn::make('status')
                     ->label('Status'),
                 Tables\Columns\TextColumn::make('views')
                     ->icon('heroicon-o-eye')
@@ -233,22 +239,28 @@ class GameResource extends Resource
                 Tables\Actions\BulkAction::make('Ativar Jogos')
                     ->icon('heroicon-m-check')
                     ->requiresConfirmation()
-                    ->action(function($records) {
-                        return $records->each->update(['status' => 1]);
-                    }),
+                    ->fetchSelectedRecords(false)
+                    ->action(fn (Collection $records) => self::setStatus($records, 1))
+                    ->deselectRecordsAfterCompletion(),
                 Tables\Actions\BulkAction::make('Desativar Jogos')
                     ->icon('heroicon-m-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->action(function($records) {
-                        return $records->each(function($record) {
-                            $record->update(['status' => 0]);
-                        });
-                    }),
+                    ->fetchSelectedRecords(false)
+                    ->action(fn (Collection $records) => self::setStatus($records, 0))
+                    ->deselectRecordsAfterCompletion(),
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Grava todos os selecionados de uma vez, em vez de um UPDATE por jogo
+     */
+    private static function setStatus(Collection $ids, int $status): void
+    {
+        Game::whereKey($ids->all())->update(['status' => $status]);
     }
 
     public static function getRelations(): array

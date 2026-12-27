@@ -95,6 +95,8 @@ main() {
     docker exec setup-php composer install --no-interaction --prefer-dist --optimize-autoloader
     artisan optimize:clear
     artisan migrate --force
+    # Deixa o painel mais rápido. Sem config:cache, porque o código lê o .env direto
+    artisan filament:optimize || echo "!! O cache do painel não foi gerado. O site funciona igual, só o painel fica mais lento."
 
     echo ">> 6/6 Sincronizando os jogos da PlayFiver"
     artisan playfiver:sync || echo "!! Os jogos não foram sincronizados. Tente depois: docker exec setup-php php artisan playfiver:sync"

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\GameResource\Pages;
 
 use App\Filament\Resources\GameResource;
+use App\Filament\Tables\Columns\UpdatesColumnsWithoutRender;
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -13,6 +14,7 @@ use Filament\Actions\Action;
 
 class ListGames extends ListRecords
 {
+    use UpdatesColumnsWithoutRender;
    
 
     /**
