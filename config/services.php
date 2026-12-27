@@ -88,6 +88,16 @@ return [
         'url' => env('PLAYFIVER_URL', 'https://api.playfivers.com'),
     ],
 
+    // Quando preenchidas, valem no lugar do que foi salvo no painel
+    'evolution' => [
+        'base_url' => env('EVOLUTION_API_URL'),
+        'api_key' => env('EVOLUTION_API_KEY'),
+    ],
+
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Payment Gateways

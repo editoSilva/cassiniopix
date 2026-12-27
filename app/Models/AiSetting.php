@@ -32,6 +32,12 @@ class AiSetting extends Model
         'loss_limit' => 'float',
     ];
 
+    /** O .env tem prioridade sobre o que foi salvo no painel */
+    public function key(): ?string
+    {
+        return config('services.openai.api_key') ?: $this->api_key;
+    }
+
     public static function current(): self
     {
         return self::first() ?? self::create()->refresh();

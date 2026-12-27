@@ -17,7 +17,7 @@ class EvolutionClient
     public function __construct(private readonly WhatsappSetting $setting)
     {
         if (!$setting->isConfigured()) {
-            throw new RuntimeException('Preencha a URL, a chave e a instância da Evolution API.');
+            throw new RuntimeException('Preencha a URL e a chave da Evolution API e crie a conexão.');
         }
     }
 
@@ -116,8 +116,8 @@ class EvolutionClient
 
     private function http(): PendingRequest
     {
-        return Http::baseUrl(rtrim($this->setting->base_url, '/'))
-            ->withHeaders(['apikey' => $this->setting->api_key])
+        return Http::baseUrl(rtrim($this->setting->credential('base_url'), '/'))
+            ->withHeaders(['apikey' => $this->setting->credential('api_key')])
             ->acceptJson()
             ->asJson()
             ->timeout(30);

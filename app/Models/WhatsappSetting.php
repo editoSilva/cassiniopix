@@ -48,8 +48,14 @@ class WhatsappSetting extends Model
         return $setting->refresh();
     }
 
+    /** O .env tem prioridade sobre o que foi salvo no painel */
+    public function credential(string $field): ?string
+    {
+        return config("services.evolution.{$field}") ?: $this->{$field};
+    }
+
     public function isConfigured(): bool
     {
-        return $this->base_url && $this->api_key && $this->instance;
+        return $this->credential('base_url') && $this->credential('api_key') && $this->instance;
     }
 }

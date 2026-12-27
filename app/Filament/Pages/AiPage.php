@@ -61,7 +61,12 @@ class AiPage extends Page implements HasTable
                     Toggle::make('auto_send')->label('Enviar sem aprovação')
                         ->helperText('Desligado, cada mensagem espera sua aprovação na lista abaixo.'),
                     TextInput::make('api_key')->label('Chave da OpenAI')->password()->revealable()
-                        ->placeholder(AiSetting::current()->api_key ? 'Já cadastrada. Preencha só para trocar' : 'sk-...')
+                        ->disabled((bool) config('services.openai.api_key'))
+                        ->placeholder(match (true) {
+                            (bool) config('services.openai.api_key') => 'Definida no .env',
+                            (bool) AiSetting::current()->api_key => 'Já cadastrada. Preencha só para trocar',
+                            default => 'sk-...',
+                        })
                         ->dehydrated(fn ($state) => filled($state)),
                     Select::make('model')->label('Modelo')->options(AiSetting::MODELS)->required()->selectablePlaceholder(false),
                     TextInput::make('daily_limit')->label('Avaliações por dia')->integer()->minValue(1)->maxValue(200)->required()
@@ -81,7 +86,7 @@ class AiPage extends Page implements HasTable
     {
         $setting = AiSetting::current();
         $setting->fill($this->form->getState());
-        if ($setting->enabled && !$setting->api_key) {
+        if ($setting->enabled && !$setting->key()) {
             Notification::make()->title('Cadastre a chave da OpenAI para ativar')->danger()->send();
             return;
         }

@@ -41,6 +41,8 @@ class WhatsappPage extends Page implements HasTable
 
     public ?array $data = [];
 
+    public string $instanceName = '';
+
     #[Locked]
     public ?string $connection = null;
 
@@ -61,23 +63,32 @@ class WhatsappPage extends Page implements HasTable
     public function mount(): void
     {
         // A chave é "hidden" no modelo: o campo abre vazio e só muda se for preenchido
-        $this->form->fill(WhatsappSetting::current()->attributesToArray());
+        $setting = WhatsappSetting::current();
+        $this->form->fill([
+            ...$setting->attributesToArray(),
+            'base_url' => $setting->credential('base_url'),
+        ]);
+        $this->instanceName = (string) $setting->instance;
     }
 
     public function form(Form $form): Form
     {
         $setting = WhatsappSetting::current();
+        $inEnv = fn (string $field): bool => (bool) config("services.evolution.{$field}");
 
         return $form
             ->schema([
-                Section::make('Conexão com a Evolution API')->schema([
+                Section::make('Conexão com a Evolution API')->description('Campos definidos no .env aparecem bloqueados.')->schema([
                     Toggle::make('enabled')->label('Ativar envio de mensagens')->columnSpanFull(),
                     TextInput::make('base_url')->label('URL da Evolution API')->placeholder('https://evolution.seudominio.com')
-                        ->url()->maxLength(191),
-                    TextInput::make('instance')->label('Nome da instância')->maxLength(191)
-                        ->helperText('Escolha um nome. Se a instância não existir, o botão "Conectar WhatsApp" cria.'),
+                        ->url()->maxLength(191)->disabled($inEnv('base_url')),
                     TextInput::make('api_key')->label('Chave global (apikey)')->password()->revealable()
-                        ->placeholder($setting->api_key ? 'Já cadastrada. Preencha só para trocar' : 'Digite a chave')
+                        ->disabled($inEnv('api_key'))
+                        ->placeholder(match (true) {
+                            $inEnv('api_key') => 'Definida no .env',
+                            (bool) $setting->api_key => 'Já cadastrada. Preencha só para trocar',
+                            default => 'Digite a chave',
+                        })
                         ->dehydrated(fn ($state) => filled($state)),
                     Select::make('api_version')->label('Versão')->options(['v2' => 'v2', 'v1' => 'v1'])->required()->selectablePlaceholder(false),
                     TextInput::make('per_minute')->label('Mensagens por minuto')->integer()->minValue(1)->maxValue(20)->required()
@@ -117,7 +128,7 @@ class WhatsappPage extends Page implements HasTable
         $setting->fill($this->form->getState());
 
         if ($setting->enabled && !$setting->isConfigured()) {
-            Notification::make()->title('Preencha a URL, a chave e a instância para ativar')->danger()->send();
+            Notification::make()->title('Preencha a URL e a chave e crie a conexão antes de ativar')->danger()->send();
             return false;
         }
 
@@ -145,6 +156,11 @@ class WhatsappPage extends Page implements HasTable
     /** Cria a instância, se ela ainda não existir, e mostra o QR Code */
     public function connect(): void
     {
+        $this->validate(
+            ['instanceName' => ['required', 'string', 'max:100']],
+            ['instanceName.required' => 'Digite um nome para a conexão.', 'instanceName.max' => 'Use até 100 caracteres.'],
+        );
+        WhatsappSetting::current()->update(['instance' => trim($this->instanceName)]);
         if (!$this->persist()) {
             return;
         }

@@ -15,7 +15,7 @@ class OpenAiClient
 
     public function __construct(private readonly AiSetting $setting)
     {
-        if (!$setting->api_key) {
+        if (!$setting->key()) {
             throw new RuntimeException('Cadastre a chave da OpenAI.');
         }
     }
@@ -57,7 +57,7 @@ class OpenAiClient
     {
         $startedAt = microtime(true);
         try {
-            $response = Http::withToken($this->setting->api_key)->acceptJson()->asJson()->timeout(60)
+            $response = Http::withToken($this->setting->key())->acceptJson()->asJson()->timeout(60)
                 ->{$method}(self::URL . $path, $body);
         } catch (ConnectionException) {
             IntegrationLog::record('OpenAI', $event, $startedAt, false, message: 'Sem resposta', request: $body, reference: $reference);
