@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class GameResource extends Resource
 {
@@ -194,17 +195,21 @@ class GameResource extends Resource
             ])
             
             ->filters([
+                SelectFilter::make('provider')
+                    ->relationship('provider', 'name', fn (Builder $query) => $query->orderBy('name'))
+                    ->label('Provedor')
+                    ->placeholder('Todos os provedores')
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->indicator('Provedor'),
                 SelectFilter::make('categories.name')
+                    ->label('Categoria')
                     ->relationship('categories', 'name')
                     ->preload()
                     ->multiple()
                     ->indicator('Categoria')
                     ->searchable(),
-                SelectFilter::make('Provedor')
-
-                    ->relationship('provider', 'name')
-                    ->label('Provedor')
-                    ->indicator('Provedor'),
                 SelectFilter::make('original')
                     ->label('Licença')
                     ->options([
@@ -216,7 +221,8 @@ class GameResource extends Resource
                     ->label('Agregador')
                     ->options(\Helper::getDistribution())
                     ->attribute('distribution')
-            ])
+            ], layout: Tables\Enums\FiltersLayout::AboveContent)
+            ->filtersFormColumns(['sm' => 2, 'xl' => 4])
             ->actions([
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\EditAction::make(),

@@ -22,4 +22,5 @@ Route::prefix('casinos')
     ->group(function ()
     {
         Route::get('games', [GameController::class, 'allGames']);
+        Route::get('providers', [GameController::class, 'providers']);
     });

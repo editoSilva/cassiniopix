@@ -175,6 +175,22 @@ class GameController extends Controller
         return response()->json(['games' => $games]);
     }
 
+    /**
+     * Provedores com pelo menos um jogo disponível na categoria, para o filtro de "Todos os jogos"
+     */
+    public function providers(Request $request)
+    {
+        $games = Game::query()->available()->select('provider_id');
+
+        if (!empty($request->category) && $request->category != 'all') {
+            $games->whereHas('categories', fn ($query) => $query->where('slug', $request->category));
+        }
+
+        $providers = Provider::whereIn('id', $games)->orderBy('name')->get(['id', 'name']);
+
+        return response()->json(['providers' => $providers]);
+    }
+
 
 
 

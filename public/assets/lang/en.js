@@ -30,6 +30,8 @@ window.SBB_I18N = {
         "Apostas": "Bets",
         "Jogos": "Games",
         "Provedores": "Providers",
+        "Todos os provedores": "All providers",
+        "Filtrar por provedor": "Filter by provider",
         "Nenhum resultado encontrado para a sua pesquisa": "No results found for your search",
         "Pesquise por um jogo...": "Search for a game...",
         "Pesquisar": "Search",
