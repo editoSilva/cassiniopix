@@ -37,7 +37,7 @@ class FinanceOverview extends StatsOverviewWidget
             Stat::make('Prêmios', $money($s['prizes']))
                 ->description('Só dinheiro real')->color('warning'),
             Stat::make('Comissões de nível', $money($s['level_commissions']))
-                ->description('Chefes, Gerentes e Subs no período')->color('warning'),
+                ->description('Chefes, Gerentes, Subs e Promotores no período')->color('warning'),
             Stat::make('Bônus de promoções', $money($s['promotion_bonus']))
                 ->description('Creditados no período')->color('warning'),
             Stat::make('Novos cadastros', $s['new_users'])

@@ -8,7 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Jogos por Chefe, Gerente e Sub. A mesma aposta aparece em cada nível acima do jogador,
+ * Jogos por Chefe, Gerente, Sub e Promotor. A mesma aposta aparece em cada nível acima do jogador,
  * então os totais de níveis diferentes não devem ser somados entre si.
  */
 class LevelReport

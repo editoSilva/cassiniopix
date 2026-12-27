@@ -18,7 +18,11 @@ class ListUsers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\Action::make('create_affiliate')
+                ->label('Cadastrar afiliado')
+                ->icon('heroicon-o-user-plus')
+                ->url(UserResource::getUrl('create-affiliate')),
+            Actions\CreateAction::make()->color('gray'),
         ];
     }
 

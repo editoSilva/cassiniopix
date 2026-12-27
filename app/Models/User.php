@@ -125,7 +125,7 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
     }
 
     /**
-     * Superior na equipe (Chefe, Gerente ou Sub)
+     * Superior na equipe (Chefe, Gerente, Sub ou Promotor)
      * @return BelongsTo
      */
     public function teamParent(): BelongsTo

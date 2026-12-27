@@ -33,16 +33,26 @@ class LevelSetting extends Page implements HasForms
     public function mount(): void
     {
         $this->record = Setting::first();
-        $this->form->fill($this->record->only(['perc_chefe', 'perc_gerente', 'perc_sub']));
+        $this->form->fill($this->record->only(['perc_chefe', 'perc_gerente', 'perc_sub', 'perc_promotor']));
     }
 
     public function save(): void
     {
         $data = $this->form->getState();
 
-        if (array_sum($data) > 100) {
+        if ($data['perc_promotor'] > $data['perc_sub']) {
             Notification::make()
-                ->title('A soma dos três níveis não pode passar de 100%')
+                ->title('O percentual do Promotor não pode ser maior que o do Sub')
+                ->body('A comissão do Promotor sai da parte do Sub.')
+                ->danger()
+                ->send();
+            return;
+        }
+
+        // O Promotor já está dentro do percentual do Sub
+        if ($data['perc_chefe'] + $data['perc_gerente'] + $data['perc_sub'] > 100) {
+            Notification::make()
+                ->title('A soma de Chefe, Gerente e Sub não pode passar de 100%')
                 ->danger()
                 ->send();
             return;
@@ -62,12 +72,13 @@ class LevelSetting extends Page implements HasForms
         return $form
             ->schema([
                 Section::make('Comissão por nível')
-                    ->description('Percentual sobre o lucro da casa (apostas menos prêmios) com os jogadores da equipe. Use 0 para desligar um nível. A comissão dos afiliados não muda.')
+                    ->description('Percentual sobre o lucro da casa (apostas menos prêmios) com os jogadores da equipe. Use 0 para desligar um nível. A comissão do Promotor sai da parte do Sub: com Sub 5% e Promotor 4%, o Sub fica com 1% nos jogadores desse Promotor. A comissão dos afiliados não muda.')
                     ->schema([
                         self::percentInput('perc_chefe', 'Chefe'),
                         self::percentInput('perc_gerente', 'Gerente'),
                         self::percentInput('perc_sub', 'Sub'),
-                    ])->columns(3),
+                        self::percentInput('perc_promotor', 'Promotor'),
+                    ])->columns(4),
             ])
             ->statePath('data');
     }

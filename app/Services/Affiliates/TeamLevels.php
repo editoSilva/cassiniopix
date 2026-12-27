@@ -11,23 +11,25 @@ use App\Models\Wallet;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Níveis acima dos afiliados: Chefe > Gerente > Sub > afiliado > jogador.
+ * Níveis acima dos afiliados: Chefe > Gerente > Sub > Promotor > afiliado > jogador.
  *
  * Cada nível ganha um percentual do lucro real da casa (apostas - prêmios) com os
  * jogadores da sua equipe. O valor acumula em level_commissions, podendo ficar
  * negativo, e só vai para a carteira quando o admin faz o fechamento (pay).
+ * A comissão do Promotor sai da parte do Sub: com Sub 5% e Promotor 4%, o Sub fica com 1%.
  * A comissão dos afiliados não passa por aqui.
  */
 class TeamLevels
 {
     /** Do mais baixo para o mais alto */
     public const LEVELS = [
+        'promotor' => 'Promotor',
         'sub' => 'Sub',
         'gerente' => 'Gerente',
         'chefe' => 'Chefe',
     ];
 
-    /** Quem pode ser superior de um nível; sem nível (afiliado), qualquer um dos três */
+    /** Quem pode ser superior de um nível; sem nível (afiliado), qualquer um deles */
     public static function levelsAbove(?string $level): array
     {
         return array_slice(array_keys(self::LEVELS), self::rank($level));
@@ -45,6 +47,7 @@ class TeamLevels
 
         $setting = Setting::first();
         $percents = array_filter([
+            'promotor' => (float) $setting?->perc_promotor,
             'sub' => (float) $setting?->perc_sub,
             'gerente' => (float) $setting?->perc_gerente,
             'chefe' => (float) $setting?->perc_chefe,
@@ -54,8 +57,15 @@ class TeamLevels
             return;
         }
 
-        foreach (self::chain($player) as $level => $member) {
-            if (isset($percents[$level]) && $member->id !== $player->id) {
+        // Ninguém ganha comissão sobre o próprio jogo
+        $chain = array_filter(self::chain($player), fn (User $member) => $member->id !== $player->id);
+
+        if (isset($chain['promotor'], $percents['promotor'], $percents['sub'])) {
+            $percents['sub'] = max(0, round($percents['sub'] - $percents['promotor'], 2));
+        }
+
+        foreach ($chain as $level => $member) {
+            if (!empty($percents[$level])) {
                 self::store($member->id, $player->id, $order->id, $level, $percents[$level], $houseResult);
             }
         }
@@ -106,7 +116,7 @@ class TeamLevels
     }
 
     /**
-     * Superiores do jogador, no máximo um por nível: ['sub' => User, 'gerente' => User, ...]
+     * Superiores do jogador, no máximo um por nível: ['promotor' => User, 'sub' => User, ...]
      *
      * @param callable|null $find busca de usuário por id, para quem já tem todos carregados
      */
@@ -141,7 +151,7 @@ class TeamLevels
         return $chain;
     }
 
-    /** Sem nível = 0, sub = 1, gerente = 2, chefe = 3 */
+    /** Sem nível = 0, promotor = 1, sub = 2, gerente = 3, chefe = 4 */
     private static function rank(?string $level): int
     {
         $position = array_search($level, array_keys(self::LEVELS), true);

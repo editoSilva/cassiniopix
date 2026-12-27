@@ -76,6 +76,7 @@ class Setting extends Model
         'perc_chefe',
         'perc_gerente',
         'perc_sub',
+        'perc_promotor',
 
         /// campos do rollover
         'rollover',

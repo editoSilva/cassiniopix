@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\UserResource\Pages;
 
 use App\Filament\Resources\UserResource;
+use App\Services\Affiliates\AffiliateAccount;
 use App\Traits\Affiliates\AffiliateHistoryTrait;
 use AymanAlhattami\FilamentPageWithSidebar\Traits\HasPageSidebar;
 use Filament\Actions;
@@ -37,13 +38,9 @@ class EditUser extends EditRecord
 
         $record->update($data);
 
-        // O painel /affiliate exige a função "afiliado"; admin fica de fora para continuar vendo todos os saques
-        if ($record->team_level && !$record->hasRole(['admin', 'afiliado'])) {
-            \DB::table('model_has_roles')->updateOrInsert([
-                'role_id' => 2,
-                'model_type' => 'App\Models\User',
-                'model_id' => $record->id,
-            ]);
+        // Quem tem nível precisa do painel /affiliate, do link e da carteira
+        if ($record->team_level) {
+            AffiliateAccount::activate($record);
         }
 
         return $record;

@@ -4,7 +4,9 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\Widgets\UserOverview;
+use App\Models\Setting;
 use App\Models\User;
+use App\Services\Affiliates\AffiliateAccount;
 use App\Services\Affiliates\TeamLevels;
 use Carbon\Carbon;
 use Filament\Forms;
@@ -121,7 +123,9 @@ class UserResource extends Resource
                             ->placeholder('Digite o e-mail')
                             ->email()
                             ->required()
+                            ->unique(ignoreRecord: true)
                             ->maxLength(191),
+                        self::passwordInput()->visibleOn('create'),
                         Forms\Components\TextInput::make('cpf')
                             ->label('CPF')
                             ->placeholder('Digite o CPF')
@@ -147,42 +151,25 @@ class UserResource extends Resource
                     ->schema([
                         Forms\Components\TextInput::make('affiliate_revenue_share')
                             ->label('Revenue Share (%)')
+                            ->default(0)
                             ->required()
                             ->numeric(),
                         Forms\Components\TextInput::make('affiliate_revenue_share_fake')
                             ->label('Revenue Share Fake (%)')
-                            ->required()
+                            ->helperText('Vazio usa o Revenue Share normal.')
                             ->numeric(),
                         Forms\Components\TextInput::make('affiliate_cpa')
                             ->label('CPA')
+                            ->default(0)
                             ->required()
                             ->numeric(),
                         Forms\Components\TextInput::make('affiliate_baseline')
                             ->label('Baseline')
+                            ->default(0)
                             ->required()
                             ->numeric(),
                     ])->columns(4),
-                Forms\Components\Section::make('Equipe')
-                    ->description('Chefe > Gerente > Sub > Afiliado. Para colocar um afiliado na equipe, deixe o nível vazio e escolha só o superior.')
-                    ->schema([
-                        Forms\Components\Select::make('team_level')
-                            ->label('Nível')
-                            ->placeholder('Nenhum (afiliado ou jogador)')
-                            ->options(array_reverse(TeamLevels::LEVELS))
-                            ->live()
-                            ->afterStateUpdated(fn (Forms\Set $set) => $set('team_parent_id', null)),
-                        Forms\Components\Select::make('team_parent_id')
-                            ->label('Superior')
-                            ->placeholder('Nenhum')
-                            ->options(fn (Forms\Get $get, ?User $record) => User::query()
-                                ->whereIn('team_level', TeamLevels::levelsAbove($get('team_level')))
-                                ->when($record, fn ($query) => $query->whereKeyNot($record->id))
-                                ->get(['id', 'name', 'team_level'])
-                                ->mapWithKeys(fn (User $user) => [$user->id => $user->name . ' (' . TeamLevels::LEVELS[$user->team_level] . ')']))
-                            ->searchable()
-                            ->disabled(fn (Forms\Get $get) => $get('team_level') === 'chefe')
-                            ->dehydrated(),
-                    ])->columns(2),
+                self::teamSection(),
                 Forms\Components\Section::make()
                 ->schema([
                     Forms\Components\Toggle::make('banned')
@@ -204,6 +191,72 @@ class UserResource extends Resource
                     ,
                 ])
             ]);
+    }
+
+    /** Equipe acima dos afiliados: nível e superior */
+    public static function teamSection(): Forms\Components\Section
+    {
+        return Forms\Components\Section::make('Equipe')
+            ->description('Chefe > Gerente > Sub > Promotor > Afiliado. Para colocar um afiliado na equipe, deixe o nível vazio e escolha só o superior.')
+            ->schema([
+                Forms\Components\Select::make('team_level')
+                    ->label('Nível')
+                    ->placeholder('Nenhum (afiliado ou jogador)')
+                    ->options(array_reverse(TeamLevels::LEVELS))
+                    ->live()
+                    ->afterStateUpdated(fn (Forms\Set $set) => $set('team_parent_id', null)),
+                Forms\Components\Select::make('team_parent_id')
+                    ->label('Superior')
+                    ->placeholder('Nenhum')
+                    ->options(fn (Forms\Get $get, ?User $record) => User::query()
+                        ->whereIn('team_level', TeamLevels::levelsAbove($get('team_level')))
+                        ->when($record, fn ($query) => $query->whereKeyNot($record->id))
+                        ->get(['id', 'name', 'team_level'])
+                        ->mapWithKeys(fn (User $user) => [$user->id => $user->name . ' (' . TeamLevels::LEVELS[$user->team_level] . ')']))
+                    ->searchable()
+                    ->disabled(fn (Forms\Get $get) => $get('team_level') === 'chefe')
+                    ->dehydrated(),
+            ])->columns(2);
+    }
+
+    public static function passwordInput(): Forms\Components\TextInput
+    {
+        return Forms\Components\TextInput::make('password')
+            ->label('Senha')
+            ->password()
+            ->revealable()
+            ->autocomplete('new-password')
+            ->required()
+            ->minLength(6)
+            ->maxLength(191);
+    }
+
+    /** Comissão do afiliado, começando pelos valores padrão das configurações */
+    public static function commissionInputs(): array
+    {
+        return [
+            Forms\Components\TextInput::make('affiliate_revenue_share')
+                ->label('Revenue Share (%)')
+                ->default(fn () => Setting::first()?->revshare_percentage ?? 0)
+                ->required()
+                ->integer()
+                ->minValue(0)
+                ->maxValue(100),
+            Forms\Components\TextInput::make('affiliate_cpa')
+                ->label('CPA (R$)')
+                ->helperText('Valor fixo por jogador que depositar o mínimo.')
+                ->default(fn () => Setting::first()?->cpa_value ?? 0)
+                ->required()
+                ->numeric()
+                ->minValue(0),
+            Forms\Components\TextInput::make('affiliate_baseline')
+                ->label('Baseline (R$)')
+                ->helperText('Depósito mínimo para pagar o CPA.')
+                ->default(fn () => Setting::first()?->cpa_baseline ?? 0)
+                ->required()
+                ->numeric()
+                ->minValue(0),
+        ];
     }
 
     /**
@@ -230,6 +283,16 @@ class UserResource extends Resource
                     ->label('Nível')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => TeamLevels::LEVELS[$state] ?? $state)
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('inviter_code')
+                    ->label('Link de afiliado')
+                    ->placeholder('-')
+                    ->icon('heroicon-o-clipboard')
+                    ->tooltip('Clique para copiar o link')
+                    ->copyable()
+                    ->copyableState(fn (User $record): ?string => AffiliateAccount::link($record))
+                    ->copyMessage('Link copiado')
+                    ->searchable()
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('wallet.total_balance')
                     ->label('Saldo')
@@ -290,6 +353,23 @@ class UserResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make(),
+                    Tables\Actions\Action::make('make_affiliate')
+                        ->label('Tornar afiliado')
+                        ->icon('heroicon-o-user-plus')
+                        ->hidden(fn (User $record): bool => $record->hasRole(['admin', 'afiliado']))
+                        ->modalHeading(fn (User $record): string => 'Tornar ' . $record->name . ' afiliado')
+                        ->modalDescription('A pessoa ganha um link de indicação e acesso ao painel /affiliate com a senha que já usa.')
+                        ->form(self::commissionInputs())
+                        ->action(function (User $record, array $data) {
+                            $record->update($data);
+                            AffiliateAccount::activate($record);
+                            Notification::make()
+                                ->title($record->name . ' agora é afiliado')
+                                ->body('Link de indicação: ' . AffiliateAccount::link($record))
+                                ->success()
+                                ->persistent()
+                                ->send();
+                        }),
                     Tables\Actions\Action::make('make_admin')
                         ->label('Tornar admin')
                         ->icon('heroicon-o-shield-check')
@@ -352,6 +432,7 @@ class UserResource extends Resource
         return [
             'index' => Pages\ListUsers::route('/'),
             'create' => Pages\CreateUser::route('/create'),
+            'create-affiliate' => Pages\CreateAffiliate::route('/create-affiliate'),
             'edit' => Pages\EditUser::route('/{record}/edit'),
             'view' => Pages\ViewUser::route('/{record}/view'),
             'detail' => Pages\DetailUser::route('/{record}/detail'),

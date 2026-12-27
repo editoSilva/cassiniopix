@@ -200,7 +200,7 @@ class AdminPanelProvider extends PanelProvider
                                 ...WalletResource::getNavigationItems(),
                                 NavigationItem::make('level_commissions')
                                     ->icon('heroicon-o-trophy')
-                                    ->label(fn (): string => 'Chefes, Gerentes e Subs')
+                                    ->label(fn (): string => 'Chefes, Gerentes, Subs e Promotores')
                                     ->url(fn (): string => LevelCommissionsPage::getUrl())
                                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.comissoes-niveis')),
                                 NavigationItem::make('withdraw_affiliates')

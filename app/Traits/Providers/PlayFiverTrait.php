@@ -252,7 +252,7 @@ trait PlayFiverTrait
         // Credita o ganho, aplica rollover e comissão de afiliado
         Helper::generateGameHistory($user->id, $type, $win, $bet, $source, $txnId);
 
-        // Chefe, Gerente e Sub: percentual do lucro da casa na rodada
+        // Chefe, Gerente, Sub e Promotor: percentual do lucro da casa na rodada
         TeamLevels::record($user, $order, $bet - $win);
 
         return self::playFiverReply('', self::playFiverBalance($wallet->fresh()));

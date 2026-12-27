@@ -10,7 +10,7 @@
             ['label' => 'Apostas (dinheiro real)', 'value' => $s['bets']],
             ['label' => 'Prêmios (dinheiro real)', 'value' => -$s['prizes']],
             ['label' => 'Lucro nos jogos (GGR)', 'value' => $s['ggr']],
-            ['label' => 'Comissões de Chefe, Gerente e Sub', 'value' => $s['level_commissions']],
+            ['label' => 'Comissões de Chefe, Gerente, Sub e Promotor', 'value' => $s['level_commissions']],
             ['label' => 'Bônus de promoções', 'value' => $s['promotion_bonus']],
             ['label' => 'Saldo dos jogadores na virada do dia', 'value' => $s['players_balance'] ?? null],
         ],

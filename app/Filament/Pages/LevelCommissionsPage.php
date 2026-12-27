@@ -17,7 +17,7 @@ class LevelCommissionsPage extends Page implements HasTable
 {
     use InteractsWithTable;
 
-    protected static ?string $title = 'Chefes, Gerentes e Subs';
+    protected static ?string $title = 'Chefes, Gerentes, Subs e Promotores';
 
     protected static ?string $slug = 'comissoes-niveis';
 
@@ -95,6 +95,6 @@ class LevelCommissionsPage extends Page implements HasTable
                     }),
             ])
             ->emptyStateHeading('Ninguém na equipe ainda')
-            ->emptyStateDescription('Em Usuários, edite a pessoa e escolha o nível: Chefe, Gerente ou Sub.');
+            ->emptyStateDescription('Em Usuários, edite a pessoa e escolha o nível: Chefe, Gerente, Sub ou Promotor.');
     }
 }
