@@ -154,9 +154,9 @@ class GameResource extends Resource
                     ->searchable(),
                 // Só leitura: o valor vem do catálogo da PlayFiver (playfiver:sync)
                 Tables\Columns\TextColumn::make('original')
-                    ->label('Licença')
+                    ->label('Original')
                     ->badge()
-                    ->formatStateUsing(fn ($state): string => $state ? 'Oficial' : 'Clone')
+                    ->formatStateUsing(fn ($state): string => $state ? 'Original' : 'Não original')
                     ->color(fn ($state): string => $state ? 'success' : 'warning')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('distribution')
@@ -205,6 +205,8 @@ class GameResource extends Resource
                     ->relationship('provider', 'name', fn (Builder $query) => $query->orderBy('name'))
                     ->label('Provedor')
                     ->placeholder('Todos os provedores')
+                    // O padrão do Filament mostra só os 50 primeiros
+                    ->optionsLimit(500)
                     ->multiple()
                     ->searchable()
                     ->preload()
@@ -217,12 +219,13 @@ class GameResource extends Resource
                     ->indicator('Categoria')
                     ->searchable(),
                 SelectFilter::make('original')
-                    ->label('Licença')
+                    ->label('Original')
+                    ->placeholder('Todos')
                     ->options([
-                        '1' => 'Oficial',
-                        '0' => 'Clone',
+                        '1' => 'Originais',
+                        '0' => 'Não originais',
                     ])
-                    ->indicator('Licença'),
+                    ->indicator('Original'),
                 SelectFilter::make('distribution')
                     ->label('Agregador')
                     ->options(\Helper::getDistribution())
