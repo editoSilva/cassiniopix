@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
  * jogadores da sua equipe. O valor acumula em level_commissions, podendo ficar
  * negativo, e só vai para a carteira quando o admin faz o fechamento (pay).
  * A comissão do Promotor sai da parte do Sub: com Sub 5% e Promotor 4%, o Sub fica com 1%.
+ * O percentual é o global do nível ou, se preenchido, o pessoal (users.team_percent).
  * A comissão dos afiliados não passa por aqui.
  */
 class TeamLevels
@@ -45,30 +46,32 @@ class TeamLevels
             return;
         }
 
-        $setting = Setting::first();
-        $percents = array_filter([
-            'promotor' => (float) $setting?->perc_promotor,
-            'sub' => (float) $setting?->perc_sub,
-            'gerente' => (float) $setting?->perc_gerente,
-            'chefe' => (float) $setting?->perc_chefe,
-        ], fn (float $percent) => $percent > 0);
-
-        if (empty($percents)) {
+        // Ninguém ganha comissão sobre o próprio jogo
+        $chain = array_filter(self::chain($player), fn (User $member) => $member->id !== $player->id);
+        if (empty($chain)) {
             return;
         }
 
-        // Ninguém ganha comissão sobre o próprio jogo
-        $chain = array_filter(self::chain($player), fn (User $member) => $member->id !== $player->id);
+        $setting = Setting::first();
+        $percents = array_map(fn (User $member) => self::percentOf($member, $setting), $chain);
 
-        if (isset($chain['promotor'], $percents['promotor'], $percents['sub'])) {
-            $percents['sub'] = max(0, round($percents['sub'] - $percents['promotor'], 2));
+        // O Promotor recebe de dentro da parte do Sub, então nunca passa dela
+        if (isset($percents['promotor'], $percents['sub'])) {
+            $percents['promotor'] = min($percents['promotor'], $percents['sub']);
+            $percents['sub'] = round($percents['sub'] - $percents['promotor'], 2);
         }
 
         foreach ($chain as $level => $member) {
-            if (!empty($percents[$level])) {
+            if ($percents[$level] > 0) {
                 self::store($member->id, $player->id, $order->id, $level, $percents[$level], $houseResult);
             }
         }
+    }
+
+    /** Percentual pessoal, se houver (0 desliga), ou o global do nível */
+    public static function percentOf(User $member, ?Setting $setting): float
+    {
+        return (float) ($member->team_percent ?? $setting?->{'perc_' . $member->team_level});
     }
 
     /**

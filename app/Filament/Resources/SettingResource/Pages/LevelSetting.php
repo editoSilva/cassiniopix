@@ -72,7 +72,7 @@ class LevelSetting extends Page implements HasForms
         return $form
             ->schema([
                 Section::make('Comissão por nível')
-                    ->description('Percentual sobre o lucro da casa (apostas menos prêmios) com os jogadores da equipe. Use 0 para desligar um nível. A comissão do Promotor sai da parte do Sub: com Sub 5% e Promotor 4%, o Sub fica com 1% nos jogadores desse Promotor. A comissão dos afiliados não muda.')
+                    ->description('Percentual sobre o lucro da casa (apostas menos prêmios) com os jogadores da equipe. Use 0 para desligar um nível. Quem tem comissão pessoal, definida em Usuários, não usa estes valores. A comissão do Promotor sai da parte do Sub: com Sub 5% e Promotor 4%, o Sub fica com 1% nos jogadores desse Promotor. A comissão dos afiliados não muda.')
                     ->schema([
                         self::percentInput('perc_chefe', 'Chefe'),
                         self::percentInput('perc_gerente', 'Gerente'),

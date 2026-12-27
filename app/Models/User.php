@@ -48,6 +48,7 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
         'is_demo_agent',
         'team_level',
         'team_parent_id',
+        'team_percent',
         'whatsapp_opt_in',
         'is_admin',
         'language',

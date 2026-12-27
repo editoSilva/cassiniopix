@@ -204,7 +204,7 @@ class UserResource extends Resource
                     ->placeholder('Nenhum (afiliado ou jogador)')
                     ->options(array_reverse(TeamLevels::LEVELS))
                     ->live()
-                    ->afterStateUpdated(fn (Forms\Set $set) => $set('team_parent_id', null)),
+                    ->afterStateUpdated(fn (Forms\Set $set) => [$set('team_parent_id', null), $set('team_percent', null)]),
                 Forms\Components\Select::make('team_parent_id')
                     ->label('Superior')
                     ->placeholder('Nenhum')
@@ -216,7 +216,30 @@ class UserResource extends Resource
                     ->searchable()
                     ->disabled(fn (Forms\Get $get) => $get('team_level') === 'chefe')
                     ->dehydrated(),
-            ])->columns(2);
+                Forms\Components\TextInput::make('team_percent')
+                    ->label('Comissão pessoal do nível (%)')
+                    ->placeholder(fn (Forms\Get $get) => $get('team_level')
+                        ? 'Global: ' . (float) Setting::first()?->{'perc_' . $get('team_level')} . '%'
+                        : 'Escolha um nível')
+                    ->helperText('Vazio usa o percentual global do nível. 0 deixa a pessoa sem comissão de nível.')
+                    ->numeric()
+                    ->step(0.01)
+                    ->minValue(0)
+                    ->maxValue(100)
+                    ->disabled(fn (Forms\Get $get) => !$get('team_level'))
+                    ->dehydrated()
+                    ->dehydrateStateUsing(fn ($state) => blank($state) ? null : $state)
+                    ->rule(fn (Forms\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                        $parent = $get('team_level') === 'promotor' ? User::find($get('team_parent_id')) : null;
+                        if ($parent?->team_level !== 'sub' || blank($value)) {
+                            return;
+                        }
+                        $limit = TeamLevels::percentOf($parent, Setting::first());
+                        if ((float) $value > $limit) {
+                            $fail("O Promotor não pode ganhar mais que o Sub dele, que tem {$limit}%.");
+                        }
+                    }),
+            ])->columns(3);
     }
 
     public static function passwordInput(): Forms\Components\TextInput

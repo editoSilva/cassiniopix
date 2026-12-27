@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Affiliates\TeamLevels;
 use Filament\Notifications\Notification;
@@ -35,6 +36,8 @@ class LevelCommissionsPage extends Page implements HasTable
 
     public function table(Table $table): Table
     {
+        $setting = Setting::first();
+
         return $table
             ->query(
                 User::query()
@@ -56,6 +59,10 @@ class LevelCommissionsPage extends Page implements HasTable
                 TextColumn::make('teamParent.name')
                     ->label('Superior')
                     ->placeholder('-'),
+                TextColumn::make('percent')
+                    ->label('Comissão')
+                    ->state(fn (User $record): string => TeamLevels::percentOf($record, $setting) . '%')
+                    ->description(fn (User $record): string => $record->team_percent === null ? 'Global' : 'Pessoal'),
                 TextColumn::make('open_commission')
                     ->label('Em aberto')
                     ->default(0)
