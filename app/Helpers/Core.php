@@ -653,7 +653,8 @@ class Core
      */
     private static function PayLoss($user, $affiliate, $bet, $changeBonus)
     {
-        $setting = self::getSetting();
+        /// getSetting() é pública no site e não traz as taxas de afiliado
+        $setting = Setting::first();
         if(!empty($affiliate)) {
             $affHistoryRevshare = AffiliateHistory::where('user_id', $user->id)
                 ->where('commission_type', 'revshare')
@@ -671,41 +672,19 @@ class Core
 
                 $commissionPay = ($lossPercentage - $ngr); /// subtrai o ngr
 
-                /// verificar a arvore de subafiliados
+                /// quem indicou o afiliado recebe parte da comissão dele, em até 3 gerações
+                $sponsor = $affiliate;
+                foreach ([$setting->perc_sub_lv1, $setting->perc_sub_lv2, $setting->perc_sub_lv3] as $percent) {
+                    $sponsor = $sponsor->inviter ? User::find($sponsor->inviter) : null;
+                    if (empty($sponsor)) {
+                        break;
+                    }
 
-                /// level 1
-                if(!empty($affiliate->inviter)) {
-                    $affiliatelv1 = User::find($affiliate->inviter);
-                    if(!empty($affiliatelv1)) {
-
-                        /// pagando lvl1
-                        $percentageLvl1 = self::porcentagem_xn($setting->perc_sub_lv1, $commissionPay); /// calcula a porcentagem da perda, com o valor apostado na variavel $bet
-                        $affiliatelv1->wallet->increment('refer_rewards', $percentageLvl1);
-
-
-                        $commissionPay = ($commissionPay - $percentageLvl1);
-
-                        /// level 2
-                        if(!empty($affiliatelv1->inviter)) {
-                            $affiliatelv2 = User::find($affiliatelv1->inviter);
-                            if(!empty($affiliatelv2)) {
-                                /// pagando lvl2
-                                $percentageLvl2 = self::porcentagem_xn($setting->perc_sub_lv2, $commissionPay); /// calcula a porcentagem da perda, com o valor apostado na variavel $bet
-                                $affiliatelv2->wallet->increment('refer_rewards', $percentageLvl2);
-
-                                $commissionPay = ($commissionPay - $percentageLvl2);
-
-                                /// level 3
-                                $affiliatelv3 = User::find($affiliatelv2->inviter);
-                                if(!empty($affiliatelv3)) {
-                                    /// pagando lvl3
-                                    $percentageLvl3 = self::porcentagem_xn($setting->perc_sub_lv3, $commissionPay); /// calcula a porcentagem da perda, com o valor apostado na variavel $bet
-                                    $affiliatelv3->wallet->increment('refer_rewards', $percentageLvl3);
-
-                                    $commissionPay = ($commissionPay - $percentageLvl3);
-                                }
-                            }
-                        }
+                    $part = self::porcentagem_xn($percent, $commissionPay);
+                    /// sem carteira ativa, a parte fica com o afiliado
+                    if ($part > 0 && $sponsor->wallet) {
+                        $sponsor->wallet->increment('refer_rewards', $part);
+                        $commissionPay -= $part;
                     }
                 }
 

@@ -38,7 +38,7 @@ class AffiliateController extends Controller
     public function generateCode()
     {
         $code = $this->gencode();
-        $setting = \Helper::getSetting();
+        $setting = Setting::first();
 
         if(!empty($code)) {
             $user = auth('api')->user();
