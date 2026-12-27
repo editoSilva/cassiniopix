@@ -127,11 +127,6 @@ class PaymentSetting extends Page implements HasForms
                             ->label('Max Saque')
                             ->numeric()
                             ->maxLength(191),
-                        TextInput::make('initial_bonus')
-                            ->label('Bônus Inicial (%)')
-                            ->numeric()
-                            ->suffix('%')
-                            ->maxLength(191),
                         TextInput::make('currency_code')
                             ->label('Moeda')
                             ->maxLength(191),

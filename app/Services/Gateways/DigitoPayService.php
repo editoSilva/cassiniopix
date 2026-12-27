@@ -128,18 +128,24 @@ class DigitoPayService
             $setting = Setting::first();
             $price = (float) $transaction->price;
 
-            $isFirstDeposit = !Transaction::where('user_id', $user->id)->where('status', 1)->exists();
-            $bonus = $isFirstDeposit ? Helper::porcentagem_xn($setting->initial_bonus, $price) : 0;
-            if ($isFirstDeposit) {
+            // Bônus do primeiro e do segundo depósito pago
+            $bonusPercent = match (Transaction::where('user_id', $user->id)->where('status', 1)->count()) {
+                0 => $setting->initial_bonus,
+                1 => $setting->second_deposit_bonus,
+                default => 0,
+            };
+            $bonus = round(Helper::porcentagem_xn($bonusPercent, $price), 2);
+            if ($bonus > 0) {
                 $wallet->increment('balance_bonus', $bonus);
-                $wallet->update(['balance_bonus_rollover' => $bonus * $setting->rollover]);
+                // Soma ao rollover que o jogador ainda deve do bônus anterior
+                $wallet->increment('balance_bonus_rollover', round($bonus * $setting->rollover, 2));
             }
 
             $wallet->update(['balance_deposit_rollover' => $price * intval($setting->rollover_deposit)]);
             Helper::payBonusVip($wallet, $price);
             $wallet->increment('balance', $price);
 
-            // O bônus de primeiro depósito não acumula com promoção
+            // O bônus de primeiro ou segundo depósito não acumula com promoção
             if ($bonus <= 0) {
                 DepositBonus::apply($transaction, $wallet);
             }

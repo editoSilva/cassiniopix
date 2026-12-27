@@ -66,6 +66,12 @@ class SettingResource extends Resource
                     ->isActiveWhen(function () {
                         return request()->routeIs(static::getRouteBaseName() . '.bonus');
                     }),
+                PageNavigationItem::make('Bônus de depósito')
+                    ->translateLabel()
+                    ->url(static::getUrl('deposit-bonus', ['record' => $record->id]))->icon('heroicon-o-gift')
+                    ->isActiveWhen(function () {
+                        return request()->routeIs(static::getRouteBaseName() . '.deposit-bonus');
+                    }),
                  PageNavigationItem::make('Rollover')
                      ->translateLabel()
                      ->url(static::getUrl('rollover', ['record' => $record->id]))->icon('heroicon-o-currency-dollar')
@@ -170,6 +176,7 @@ class SettingResource extends Resource
             'index' => Pages\DefaultSetting::route('/'),
             'limit' => Pages\LimitSetting::route('/limit/{record}'),
             'bonus' => Pages\BonusSetting::route('/bonus/{record}'),
+            'deposit-bonus' => Pages\DepositBonusSetting::route('/deposit-bonus/{record}'),
             'rollover' => Pages\RolloverSetting::route('/rollover/{record}'),
             'details' => Pages\DefaultSetting::route('/details/{record}'),
             'fee' => Pages\FeeSetting::route('/fee/{record}'),

@@ -57,6 +57,7 @@ class Setting extends Model
         'turn_on_football',
 
         'initial_bonus',
+        'second_deposit_bonus',
 
         'suitpay_is_enable',
 
