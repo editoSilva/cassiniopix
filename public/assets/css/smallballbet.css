@@ -65,3 +65,26 @@ nav.navbar button { white-space: nowrap; }
 /* Modal de depósito acima de tudo (no celular o build usa só 500); os avisos ficam por cima dele */
 #modalElDeposit { z-index: 2147483000 !important; }
 .Vue-Toastification__container { z-index: 2147483001 !important; }
+
+/* "Meus afiliados" na página de afiliado */
+.sbb-ref { margin-top: 20px; padding: 16px; border-radius: 4px; background: #323637; color: #fff; }
+.sbb-ref h2 { margin-bottom: 16px; font-size: 18px; font-weight: 700; color: var(--ci-primary-color); }
+.sbb-ref small { color: #b6bcbe; font-size: 12px; }
+.sbb-ref-totals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+.sbb-ref-totals div { display: flex; flex-direction: column; padding: 12px; border-radius: 4px; background: #212425; font-size: 13px; }
+.sbb-ref-totals div:last-child { grid-column: 1 / -1; }
+.sbb-ref-totals strong { font-size: 20px; }
+.sbb-ref-row { border-top: 1px solid #45494a; }
+.sbb-ref-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 0; list-style: none; }
+.sbb-ref-head::-webkit-details-marker { display: none; }
+summary.sbb-ref-head { cursor: pointer; }
+summary.sbb-ref-head::after { content: '▾'; flex: none; }
+details[open] > summary.sbb-ref-head::after { content: '▴'; }
+.sbb-ref-info { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.sbb-ref-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbb-ref-value { display: flex; flex: none; flex-direction: column; text-align: right; }
+.sbb-ref-none { flex: none; color: #b6bcbe; font-size: 13px; }
+.sbb-ref-deposits { padding-bottom: 12px; font-size: 14px; }
+.sbb-ref-deposits > div { display: flex; justify-content: space-between; padding: 6px 12px; background: #212425; }
+.sbb-ref-more { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 4px; background: #212425; color: #fff; font-size: 14px; }
+@media (min-width: 768px) { .sbb-ref-totals { grid-template-columns: repeat(3, 1fr); } .sbb-ref-totals div:last-child { grid-column: auto; } }

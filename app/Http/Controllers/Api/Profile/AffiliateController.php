@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Profile;
 use App\Http\Controllers\Controller;
 use App\Models\AffiliateHistory;
 use App\Models\AffiliateWithdraw;
+use App\Models\Deposit;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\Setting;
@@ -30,6 +31,72 @@ class AffiliateController extends Controller
             'indications'   => $indications,
             'wallet'        => $walletDefault
         ]);
+    }
+
+    /**
+     * Quem o usuário indicou, com a soma dos depósitos pagos de cada um.
+     */
+    public function referrals()
+    {
+        $userId = auth('api')->id();
+        $paid = Deposit::query()->where('status', 1)
+            ->whereIn('user_id', User::where('inviter', $userId)->select('id'));
+
+        $page = User::query()->toBase()
+            ->where('inviter', $userId)
+            ->select('id', 'name', 'created_at')
+            ->selectSub(Deposit::whereColumn('user_id', 'users.id')->where('status', 1)->selectRaw('count(*)'), 'deposits_count')
+            ->selectSub(Deposit::whereColumn('user_id', 'users.id')->where('status', 1)->selectRaw('coalesce(sum(amount), 0)'), 'deposits_total')
+            ->orderByDesc('deposits_total')
+            ->orderByDesc('id')
+            ->paginate(20);
+
+        return response()->json([
+            'total' => $page->total(),
+            'depositors' => (clone $paid)->distinct()->count('user_id'),
+            'deposits_total' => (float) $paid->sum('amount'),
+            'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
+            'referrals' => $page->getCollection()->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $this->maskName((string) $user->name),
+                'date' => $user->created_at ? date('d/m/Y', strtotime($user->created_at)) : null,
+                'deposits_count' => (int) $user->deposits_count,
+                'deposits_total' => (float) $user->deposits_total,
+            ]),
+        ]);
+    }
+
+    /**
+     * Últimos depósitos pagos de um indicado, só se for indicado de quem pede.
+     */
+    public function referralDeposits(int $id)
+    {
+        $referral = User::where('inviter', auth('api')->id())->findOrFail($id);
+
+        return response()->json([
+            'deposits' => Deposit::query()->toBase()
+                ->where('user_id', $referral->id)
+                ->where('status', 1)
+                ->selectRaw('amount, coalesce(paid_at, created_at) as paid')
+                ->orderByDesc('paid')
+                ->limit(50)
+                ->get()
+                ->map(fn ($deposit) => [
+                    'amount' => (float) $deposit->amount,
+                    'date' => date('d/m/Y H:i', strtotime($deposit->paid)),
+                ]),
+        ]);
+    }
+
+    /** O cadastro grava o e-mail como nome; o contato do jogador não é mostrado inteiro a quem indicou */
+    private function maskName(string $name): string
+    {
+        if (!str_contains($name, '@')) {
+            return $name;
+        }
+        [$local, $domain] = explode('@', $name, 2);
+
+        return mb_substr($local, 0, mb_strlen($local) > 3 ? 3 : 1) . '***@' . $domain;
     }
 
     /**

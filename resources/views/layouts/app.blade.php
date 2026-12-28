@@ -337,6 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="{{ asset('assets/js/modulos-menu.js') }}?v={{ @filemtime(public_path('assets/js/modulos-menu.js')) }}"></script>
 <script src="{{ asset('assets/js/filtro-provedor.js') }}?v={{ @filemtime(public_path('assets/js/filtro-provedor.js')) }}"></script>
 <script src="{{ asset('assets/js/abre-deposito.js') }}?v={{ @filemtime(public_path('assets/js/abre-deposito.js')) }}"></script>
+<script src="{{ asset('assets/js/meus-afiliados.js') }}?v={{ @filemtime(public_path('assets/js/meus-afiliados.js')) }}"></script>
 </body>
 
 </html>
