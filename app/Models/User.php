@@ -75,6 +75,7 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
         'password' => 'hashed',
         'whatsapp_opt_in' => 'boolean',
         'whatsapp_opt_in_at' => 'datetime',
+        'last_login_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -85,6 +86,16 @@ class User extends Authenticatable implements FilamentUser, JWTSubject
                 $user->whatsapp_opt_in_at = $user->whatsapp_opt_in ? now() : null;
             }
         });
+    }
+
+    /** Guarda o horário da entrada. Uma falha aqui não pode impedir o login. */
+    public function recordLogin(): void
+    {
+        try {
+            static::query()->whereKey($this->getKey())->toBase()->update(['last_login_at' => now()]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     protected $appends = ['dateHumanReadable', 'createdAt', 'totalLikes'];

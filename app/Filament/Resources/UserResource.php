@@ -289,7 +289,7 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('roles'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['roles', 'affiliate']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('name')
@@ -325,9 +325,18 @@ class UserResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label('Data')
-                    ->dateTime()
+                    ->label('Cadastro')
+                    ->dateTime('d/m/Y H:i')
                     ->sortable(),
+                Tables\Columns\TextColumn::make('last_login_at')
+                    ->label('Última entrada')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('Sem registro')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('affiliate.name')
+                    ->label('Indicado por')
+                    ->placeholder('-')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label('Atualização')
                     ->dateTime()

@@ -53,6 +53,7 @@ class AuthController extends Controller
                 auth('api')->logout();
                 return response()->json(['error' => 'Conta bloqueada'], 403);
             }
+            auth('api')->user()->recordLogin();
 
             return $this->respondWithToken($token);
         } catch (ValidationException) {
@@ -119,6 +120,7 @@ class AuthController extends Controller
                 if (!$token) {
                     return response()->json(['error' => 'Unauthorized'], 401);
                 }
+                $user->recordLogin();
 
                 return $this->respondWithToken($token);
             }

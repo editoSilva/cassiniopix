@@ -1,4 +1,4 @@
-/* "Meus afiliados" na página de afiliado: quem o usuário indicou e os depósitos pagos de cada um.
+/* "Meus resultados" e "Meus afiliados" na página de afiliado: comissão gerada, quem o usuário indicou e os depósitos pagos de cada um.
    O front Vue só existe compilado, por isso é feito por fora. */
 (() => {
     const money = (value) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -21,6 +21,7 @@
 
     const row = (referral) => {
         const info = el('span', 'sbb-ref-info', literal(el('strong', '', referral.name)));
+        if (referral.commission) info.append(el('small', 'sbb-ref-commission', el('span', '', 'Comissão'), ' ', el('span', '', money(referral.commission))));
         if (referral.date) info.append(el('small', '', el('span', '', 'Desde'), ' ', el('span', '', referral.date)));
         if (!referral.deposits_count) {
             return el('div', 'sbb-ref-row', el('div', 'sbb-ref-head', info, el('span', 'sbb-ref-none', 'Sem depósitos')));
@@ -39,13 +40,18 @@
     };
 
     const create = () => {
+        const results = el('div', 'sbb-ref-totals');
         const totals = el('div', 'sbb-ref-totals');
+        const cards = (items) => items.map(([label, value]) => el('div', '', el('span', '', label), el('strong', '', String(value))));
         const list = el('div', '');
-        const section = el('section', 'sbb-ref', el('h2', '', 'Meus afiliados'), totals, list);
+        const section = el('section', 'sbb-ref', el('h2', '', 'Meus resultados'), results, el('h2', '', 'Meus afiliados'), totals, list);
         const load = (page) => api('?page=' + page).then((data) => {
             if (page === 1) {
-                totals.replaceChildren(...[['Afiliados', data.total], ['Depositaram', data.depositors], ['Total depositado', money(data.deposits_total)]]
-                    .map(([label, value]) => el('div', '', el('span', '', label), el('strong', '', String(value)))));
+                const { commission, revshare, cpa, bets, today_signups, today_deposits } = data.results;
+                results.replaceChildren(...cards([['Comissão por revshare', money(revshare)], ['Comissão por CPA', money(cpa)],
+                    ['Cadastros hoje', today_signups], ['Depósitos hoje', money(today_deposits)],
+                    ['Apostas perdidas', money(bets)], ['Comissão total gerada', money(commission)]]));
+                totals.replaceChildren(...cards([['Afiliados', data.total], ['Depositaram', data.depositors], ['Total depositado', money(data.deposits_total)]]));
                 if (!data.total) list.append(el('p', '', 'Você ainda não tem afiliados. Compartilhe seu link de referência.'));
             }
             list.append(...data.referrals.map(row));

@@ -3,6 +3,7 @@
 namespace App\Filament\Affiliate\Widgets;
 
 use App\Models\AffiliateHistory;
+use App\Models\Deposit;
 use App\Models\User;
 use App\Models\Wallet;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -18,23 +19,22 @@ class AffiliateWidgets extends BaseWidget
     protected function getCards(): array
     {
         $inviterId      = auth()->user()->id;
-        $usersIds       = User::where('inviter', $inviterId)->get()->pluck('id');
         $usersTotal     = User::where('inviter', $inviterId)->count();
-        $comissaoTotal  = Wallet::whereIn('user_id', $usersIds)->sum('balance');
+        $depositos      = Deposit::where('status', 1)->whereIn('user_id', User::where('inviter', $inviterId)->select('id'))->sum('amount');
+        $comissaoTotal  = AffiliateHistory::where('inviter', $inviterId)->sum('commission_paid');
         $mycomission    = Wallet::where('user_id', $inviterId)->sum('refer_rewards');
-
-        // \Log::info('inviterId: '.$inviterId);
-        // \Log::info('usersIds: '.$usersIds);
-        // \Log::info('usersTotal: '.$usersTotal);
-        // \Log::info('comissaoTotal: '.$comissaoTotal);
 
         return [
             Stat::make('Saldo Disponível', \Helper::amountFormatDecimal($mycomission))
                 ->description('Saldo Disponível para saque')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
-            Stat::make('Depositos dos indicados', \Helper::amountFormatDecimal($comissaoTotal))
-                ->description('Montante geral dos indicados.')
+            Stat::make('Comissão gerada', \Helper::amountFormatDecimal($comissaoTotal))
+                ->description('Revshare e CPA dos seus indicados')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color('success'),
+            Stat::make('Depósitos dos indicados', \Helper::amountFormatDecimal($depositos))
+                ->description('Total de depósitos pagos')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
             Stat::make('Cadastros', $usersTotal)

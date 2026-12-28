@@ -34,7 +34,7 @@ class AffiliateController extends Controller
     }
 
     /**
-     * Quem o usuário indicou, com a soma dos depósitos pagos de cada um.
+     * Resultados do afiliado e quem ele indicou, com os depósitos pagos e a comissão de cada um.
      */
     public function referrals()
     {
@@ -47,11 +47,26 @@ class AffiliateController extends Controller
             ->select('id', 'name', 'created_at')
             ->selectSub(Deposit::whereColumn('user_id', 'users.id')->where('status', 1)->selectRaw('count(*)'), 'deposits_count')
             ->selectSub(Deposit::whereColumn('user_id', 'users.id')->where('status', 1)->selectRaw('coalesce(sum(amount), 0)'), 'deposits_total')
+            ->selectSub(AffiliateHistory::whereColumn('user_id', 'users.id')->where('inviter', $userId)->selectRaw('coalesce(sum(commission_paid), 0)'), 'commission')
             ->orderByDesc('deposits_total')
             ->orderByDesc('id')
             ->paginate(20);
 
+        $commissions = AffiliateHistory::where('inviter', $userId)->toBase()
+            ->selectRaw('commission_type, sum(commission_paid) as paid, sum(losses_amount) as bets')
+            ->groupBy('commission_type')
+            ->get()
+            ->keyBy('commission_type');
+
         return response()->json([
+            'results' => [
+                'commission' => (float) $commissions->sum('paid'),
+                'revshare' => (float) ($commissions['revshare']->paid ?? 0),
+                'cpa' => (float) ($commissions['cpa']->paid ?? 0),
+                'bets' => (float) ($commissions['revshare']->bets ?? 0),
+                'today_signups' => User::where('inviter', $userId)->where('created_at', '>=', today())->count(),
+                'today_deposits' => (float) (clone $paid)->whereRaw('coalesce(paid_at, created_at) >= ?', [today()])->sum('amount'),
+            ],
             'total' => $page->total(),
             'depositors' => (clone $paid)->distinct()->count('user_id'),
             'deposits_total' => (float) $paid->sum('amount'),
@@ -62,6 +77,7 @@ class AffiliateController extends Controller
                 'date' => $user->created_at ? date('d/m/Y', strtotime($user->created_at)) : null,
                 'deposits_count' => (int) $user->deposits_count,
                 'deposits_total' => (float) $user->deposits_total,
+                'commission' => (float) $user->commission,
             ]),
         ]);
     }
