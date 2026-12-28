@@ -333,6 +333,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
 @include('partials.idiomas')
 <script>window.SBB_MODULOS = @json((object) \App\Services\Betting\Modules::enabled());</script>
+<script>
+	/* O build chama a API com barra no final (/api/profile/affiliates/), e o redirecionamento antigo para http:// pode estar no cache do navegador */
+	(() => {
+		const open = XMLHttpRequest.prototype.open;
+		XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+			return open.call(this, method, String(url).replace(/(\/api\/[^?#]*[^/?#])\/+(?=$|[?#])/, '$1'), ...rest);
+		};
+	})();
+</script>
 <script src="{{ asset('assets/js/exige-login.js') }}?v={{ @filemtime(public_path('assets/js/exige-login.js')) }}"></script>
 <script src="{{ asset('assets/js/modulos-menu.js') }}?v={{ @filemtime(public_path('assets/js/modulos-menu.js')) }}"></script>
 <script src="{{ asset('assets/js/filtro-provedor.js') }}?v={{ @filemtime(public_path('assets/js/filtro-provedor.js')) }}"></script>
