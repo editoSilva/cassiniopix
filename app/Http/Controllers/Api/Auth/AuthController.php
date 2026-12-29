@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AffiliateHistory;
 use App\Models\User;
 use App\Services\Whatsapp\WhatsappOutbox;
+use App\Support\Utm;
 use Illuminate\Http\Request;
 use Tymon\JWTAuth\Exceptions\JWTException;
 use Illuminate\Support\Str;
@@ -101,6 +102,7 @@ class AuthController extends Controller
                     }
                 }
                 $this->createWallet($user);
+                Utm::attach($user, $request);
 
                 // Um erro no WhatsApp não pode impedir o cadastro
                 try {

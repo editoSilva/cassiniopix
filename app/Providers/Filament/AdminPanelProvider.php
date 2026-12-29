@@ -13,15 +13,19 @@ use App\Filament\Pages\LanguageLinksPage;
 use App\Filament\Pages\LayoutCssCustom;
 use App\Filament\Pages\LevelCommissionsPage;
 use App\Filament\Pages\LevelReportPage;
+use App\Filament\Pages\MetaConnectPage;
 use App\Filament\Pages\SettingMailPage;
 use App\Filament\Pages\SettingSpin;
 use App\Filament\Pages\AiPage;
+use App\Filament\Pages\UtmLinksPage;
+use App\Filament\Pages\UtmReportPage;
 use App\Filament\Pages\WhatsappPage;
 use App\Filament\Resources\AffiliateWithdrawResource;
 use App\Filament\Resources\BannerResource;
 use App\Filament\Resources\CategoryResource;
 use App\Filament\Resources\DepositResource;
 use App\Filament\Resources\GameResource;
+use App\Filament\Resources\MetaTemplateResource;
 use App\Filament\Resources\MissionResource;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\PromotionResource;
@@ -82,6 +86,8 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 DashboardAdmin::class,
             ])
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->sidebarCollapsibleOnDesktop()
             ->collapsibleNavigationGroups(true)
@@ -179,12 +185,28 @@ class AdminPanelProvider extends PanelProvider
                                     ->label(fn (): string => 'Jogos por nível')
                                     ->url(fn (): string => LevelReportPage::getUrl())
                                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.jogos-por-nivel')),
+                                NavigationItem::make('utm_report')
+                                    ->icon('heroicon-o-megaphone')
+                                    ->label(fn (): string => 'Campanhas (UTM)')
+                                    ->url(fn (): string => UtmReportPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.campanhas-utm')),
+                                NavigationItem::make('utm_links')
+                                    ->icon('heroicon-o-link')
+                                    ->label(fn (): string => 'Gerador de links UTM')
+                                    ->url(fn (): string => UtmLinksPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.links-utm')),
                                 ...PromotionResource::getNavigationItems(),
                                 NavigationItem::make('whatsapp')
                                     ->icon('heroicon-o-chat-bubble-left-right')
                                     ->label(fn (): string => 'WhatsApp')
                                     ->url(fn (): string => WhatsappPage::getUrl())
                                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.whatsapp')),
+                                NavigationItem::make('meta_connect')
+                                    ->icon('heroicon-o-check-badge')
+                                    ->label(fn (): string => 'WhatsApp oficial (Meta)')
+                                    ->url(fn (): string => MetaConnectPage::getUrl())
+                                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.whatsapp-oficial')),
+                                ...MetaTemplateResource::getNavigationItems(),
                                 NavigationItem::make('ai')
                                     ->icon('heroicon-o-sparkles')
                                     ->label(fn (): string => 'IA de relacionamento')

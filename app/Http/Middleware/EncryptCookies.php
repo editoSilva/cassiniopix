@@ -13,5 +13,6 @@ class EncryptCookies extends Middleware
      */
     protected $except = [
         \App\Support\SiteLanguage::COOKIE,
+        \App\Support\Utm::COOKIE, // lido também no cadastro, que passa pela API
     ];
 }

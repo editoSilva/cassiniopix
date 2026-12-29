@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Support\Utm;
 use App\Traits\Affiliates\AffiliateHistoryTrait;
 use Illuminate\Http\Request;
 use Illuminate\Auth\Events\Registered;
@@ -54,6 +55,7 @@ class SocialAuthController extends Controller
                     'password'      => $user->getEmail(),
                 ]);
 
+                Utm::attach($new_user, request());
                 event(new Registered($new_user));
                 Auth::login($new_user);
 
