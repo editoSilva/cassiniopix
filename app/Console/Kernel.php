@@ -18,6 +18,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('fechamento:diario')->dailyAt('00:10');
         // Cobre os avisos da Meta que se perderem
         $schedule->command('meta:modelos')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
+        $schedule->command('meta:enviar')->everyMinute()->withoutOverlapping(10)->runInBackground();
         $schedule->command('whatsapp:enviar')->everyMinute()->withoutOverlapping(10)->runInBackground();
         $schedule->command('ia:avaliar')->hourly()->between('9:00', '20:00')->withoutOverlapping(60)->runInBackground();
     }

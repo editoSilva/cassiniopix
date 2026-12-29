@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\MetaSetting;
 use App\Models\MetaTemplate;
+use App\Models\WhatsappOptOut;
+use App\Services\Meta\CampaignSender;
 use App\Services\Meta\TemplateManager;
+use App\Services\Whatsapp\WhatsappOutbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/** Avisos da Meta sobre a análise dos modelos de mensagem */
+/** Avisos da Meta: análise dos modelos, entrega das mensagens e respostas de quem quer sair */
 class MetaWebhookController extends Controller
 {
     /** Conferência do endereço. O PHP troca os pontos de "hub.mode" por "_". */
@@ -40,6 +43,10 @@ class MetaWebhookController extends Controller
             $setting->update(['last_event_at' => now()]);
 
             foreach ((array) data_get($entry, 'changes') as $change) {
+                if (data_get($change, 'field') === 'messages') {
+                    $this->messages((array) data_get($change, 'value'));
+                    continue;
+                }
                 $event = data_get($change, 'value.event');
                 $template = data_get($change, 'field') === 'message_template_status_update' && is_string($event)
                     ? MetaTemplate::firstWhere('meta_id', (string) data_get($change, 'value.message_template_id'))
@@ -52,5 +59,37 @@ class MetaWebhookController extends Controller
         }
 
         return response()->json([]);
+    }
+
+    private function messages(array $value): void
+    {
+        foreach ((array) ($value['statuses'] ?? []) as $item) {
+            $id = data_get($item, 'id');
+            $status = data_get($item, 'status');
+            if (is_string($id) && is_string($status)) {
+                $detail = data_get($item, 'errors.0.error_data.details') ?? data_get($item, 'errors.0.title');
+                CampaignSender::track($id, $status, (int) data_get($item, 'errors.0.code'), is_string($detail) ? $detail : null);
+            }
+        }
+
+        foreach ((array) ($value['messages'] ?? []) as $item) {
+            $text = data_get($item, 'text.body') ?? data_get($item, 'button.text') ?? data_get($item, 'interactive.button_reply.title');
+            $phone = data_get($item, 'from');
+            $optIn = match (is_string($text) ? mb_strtoupper(trim($text, " \t\r\n.!")) : null) {
+                'PROMO' => true,
+                'SAIR', 'PARAR', 'STOP', 'CANCELAR', 'DESCADASTRAR', 'NÃO QUERO RECEBER' => false,
+                default => null,
+            };
+            if ($optIn === null || !is_string($phone)) {
+                continue;
+            }
+
+            WhatsappOptOut::set($phone, !$optIn);
+            foreach (WhatsappOutbox::usersByPhone($phone) as $user) {
+                if ((bool) $user->whatsapp_opt_in !== $optIn) {
+                    $user->update(['whatsapp_opt_in' => $optIn]);
+                }
+            }
+        }
     }
 }

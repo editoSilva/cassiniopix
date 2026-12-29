@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\WhatsappOptOut;
 use App\Models\WhatsappSetting;
 use App\Services\Whatsapp\WhatsappOutbox;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,7 @@ class WhatsappWebhookController extends Controller
             return response()->json([]);
         }
 
+        WhatsappOptOut::set($phone, !$optIn);
         $changed = null;
         foreach (WhatsappOutbox::usersByPhone($phone) as $user) {
             if ((bool) $user->whatsapp_opt_in !== $optIn) {

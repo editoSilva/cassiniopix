@@ -23,8 +23,10 @@ use App\Filament\Pages\WhatsappPage;
 use App\Filament\Resources\AffiliateWithdrawResource;
 use App\Filament\Resources\BannerResource;
 use App\Filament\Resources\CategoryResource;
+use App\Filament\Resources\ContactListResource;
 use App\Filament\Resources\DepositResource;
 use App\Filament\Resources\GameResource;
+use App\Filament\Resources\MetaCampaignResource;
 use App\Filament\Resources\MetaTemplateResource;
 use App\Filament\Resources\MissionResource;
 use App\Filament\Resources\OrderResource;
@@ -207,6 +209,8 @@ class AdminPanelProvider extends PanelProvider
                                     ->url(fn (): string => MetaConnectPage::getUrl())
                                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.pages.whatsapp-oficial')),
                                 ...MetaTemplateResource::getNavigationItems(),
+                                ...ContactListResource::getNavigationItems(),
+                                ...MetaCampaignResource::getNavigationItems(),
                                 NavigationItem::make('ai')
                                     ->icon('heroicon-o-sparkles')
                                     ->label(fn (): string => 'IA de relacionamento')

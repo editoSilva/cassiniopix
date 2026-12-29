@@ -3,6 +3,7 @@
 namespace App\Services\Meta;
 
 use App\Models\MetaSetting;
+use App\Models\MetaTemplate;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -41,7 +42,7 @@ class MetaClient
                 'object' => 'whatsapp_business_account',
                 'callback_url' => $url,
                 'verify_token' => $this->setting->verify_token,
-                'fields' => 'message_template_status_update',
+                'fields' => 'message_template_status_update,messages',
             ]),
             "{$this->setting->app_id}|{$this->setting->app_secret}"
         );
@@ -88,6 +89,34 @@ class MetaClient
     public function deleteTemplate(string $id, string $name): void
     {
         $this->call(fn ($http) => $http->delete("/{$this->setting->waba_id}/message_templates?" . http_build_query(['hsm_id' => $id, 'name' => $name])));
+    }
+
+    /** @return array<string, string> id do número => número e nome */
+    public function phoneNumbers(): array
+    {
+        $data = $this->call(fn ($http) => $http->get("/{$this->setting->waba_id}/phone_numbers", ['fields' => 'id,display_phone_number,verified_name']));
+
+        return collect($data['data'] ?? [])
+            ->mapWithKeys(fn ($item) => [(string) $item['id'] => trim(($item['display_phone_number'] ?? '') . ' ' . ($item['verified_name'] ?? ''))])->all();
+    }
+
+    /** @return string identificador da mensagem, usado nos avisos de entrega */
+    public function sendTemplate(string $phoneNumberId, string $to, MetaTemplate $template, array $params): string
+    {
+        $content = ['name' => $template->name, 'language' => ['code' => $template->language]];
+        if ($params) {
+            $content['components'] = [['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $params)]];
+        }
+
+        $data = $this->call(fn ($http) => $http->post("/{$phoneNumberId}/messages", [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'template',
+            'template' => $content,
+        ]));
+
+        return $data['messages'][0]['id'] ?? throw new RuntimeException('A Meta não confirmou o envio.');
     }
 
     private function call(\Closure $request, ?string $token = null): array

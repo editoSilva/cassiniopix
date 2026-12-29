@@ -1,13 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Antes de começar" icon="heroicon-o-exclamation-triangle" icon-color="warning">
-        <p class="text-sm">
-            A política do WhatsApp só permite promover apostas online com autorização da Meta e em alguns países, e o Brasil não está na lista.
-            Modelos sobre apostas podem ser recusados, e insistir pode restringir a conta.
-            Leia a <a href="https://whatsappbusiness.com/pt-br/policy/" target="_blank" rel="noopener" style="text-decoration: underline">política</a> antes de enviar.
-        </p>
-    </x-filament::section>
-
-    <x-filament::section heading="Situação">
+      <x-filament::section heading="Situação">
         <div style="display: flex; flex-wrap: wrap; gap: .75rem">
             <x-filament::badge :color="$setting->connected_at ? 'success' : 'gray'">
                 {{ $setting->connected_at ? 'App conectado: ' . ($setting->account_name ?: $setting->waba_id) : 'App não conectado' }}
@@ -28,7 +20,7 @@
         <ol class="text-sm" style="list-style: decimal; padding-left: 1.25rem; line-height: 1.9">
             <li>No app da Meta, abra Casos de uso &gt; Personalizar &gt; Configuração (ou WhatsApp &gt; Configuração).</li>
             <li>Em Webhook, cole os dois valores abaixo e clique em Verificar e salvar.</li>
-            <li>Na lista de campos, assine <code>message_template_status_update</code>.</li>
+            <li>Na lista de campos, assine <code>message_template_status_update</code> e <code>messages</code>.</li>
         </ol>
         @foreach (['URL de callback' => $webhookUrl, 'Token de verificação' => $setting->verify_token] as $label => $value)
             <div x-data="{ copied: false }" style="display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem">
