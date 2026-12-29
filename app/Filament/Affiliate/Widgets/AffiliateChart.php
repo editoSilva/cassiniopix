@@ -2,30 +2,33 @@
 
 namespace App\Filament\Affiliate\Widgets;
 
-use App\Models\AffiliateHistory;
-use Carbon\Carbon;
+use App\Models\Deposit;
+use App\Models\User;
 use Filament\Widgets\ChartWidget;
 
 class AffiliateChart extends ChartWidget
 {
-    protected static ?string $heading = 'Estatisticas de Conversão';
+    protected static ?string $heading = 'Depósitos dos indicados por mês (R$)';
     protected int | string | array $columnSpan = 'full';
 
-    /**
-     * @return array|mixed[]
-     */
     protected function getData(): array
     {
-        $data = $this->getComissionPerMonth();
+        $start = now()->startOfMonth()->subMonths(11);
+        $totals = Deposit::query()->toBase()
+            ->where('status', 1)
+            ->whereIn('user_id', User::where('inviter', auth()->id())->select('id'))
+            ->whereRaw('coalesce(paid_at, created_at) >= ?', [$start])
+            ->selectRaw("date_format(coalesce(paid_at, created_at), '%m/%Y') as month, sum(amount) as total")
+            ->groupBy('month')
+            ->pluck('total', 'month');
+        $months = collect(range(0, 11))->map(fn (int $i) => $start->copy()->addMonths($i)->format('m/Y'));
 
         return [
-            'datasets' => [
-                [
-                    'label' => 'Estatisticas de Conversão',
-                    'data' => $data['comissionsPerMonth'],
-                ],
-            ],
-            'labels' => $data['months'],
+            'datasets' => [[
+                'label' => 'Depósitos pagos',
+                'data' => $months->map(fn (string $month) => (float) ($totals[$month] ?? 0))->all(),
+            ]],
+            'labels' => $months->all(),
         ];
     }
 
@@ -34,35 +37,6 @@ class AffiliateChart extends ChartWidget
         return 'line';
     }
 
-    /**
-     *
-     * @dev victormsalatiel
-     * Use Digitopay - o melhor gateway de pagamentos para sua plataforma - 048 98814-2566
-     * @return array
-     */
-    private function getComissionPerMonth(): array
-{
-    $now = Carbon::now();
-    $comissionsPerMonth = [];
-
-    $months = collect(range(1, 12))->map(function($month) use ($now) {
-        $sum = AffiliateHistory::where('inviter', auth()->id())
-            ->where('commission_type', 'revshare')
-            ->whereMonth('created_at', Carbon::parse($now)->month($month)->format('m'))
-            ->sum('commission_paid');
-        
-        return $sum;
-    })->toArray();
-
-    return [
-        'comissionsPerMonth' => $months,
-        'months' => $months
-    ];
-}
-
-    /**
-     * @return bool
-     */
     public static function canView(): bool
     {
         return auth()->user()->hasRole('afiliado');

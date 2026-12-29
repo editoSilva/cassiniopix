@@ -47,6 +47,11 @@
         const section = el('section', 'sbb-ref', el('h2', '', 'Meus resultados'), results, el('h2', '', 'Meus afiliados'), totals, list);
         const load = (page) => api('?page=' + page).then((data) => {
             if (page === 1) {
+                // A página mostra a comissão salva no login; troca pela atual
+                const auth = document.getElementById('EclipeGaming').__vue_app__.config.globalProperties.$pinia._s.get('auth');
+                if (auth?.user && Object.entries(data.rates).some(([key, value]) => Number(auth.user[key]) !== Number(value))) {
+                    auth.setUser({ ...auth.user, ...data.rates });
+                }
                 const { commission, revshare, cpa, bets, today_signups, today_deposits } = data.results;
                 results.replaceChildren(...cards([['Comissão por revshare', money(revshare)], ['Comissão por CPA', money(cpa)],
                     ['Cadastros hoje', today_signups], ['Depósitos hoje', money(today_deposits)],

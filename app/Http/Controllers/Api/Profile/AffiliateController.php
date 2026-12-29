@@ -58,7 +58,10 @@ class AffiliateController extends Controller
             ->get()
             ->keyBy('commission_type');
 
+        $user = auth('api')->user();
+
         return response()->json([
+            'rates' => $user->inviter_code ? $user->only(['affiliate_revenue_share', 'affiliate_cpa', 'affiliate_baseline']) : $this->defaultRates(),
             'results' => [
                 'commission' => (float) $commissions->sum('paid'),
                 'revshare' => (float) ($commissions['revshare']->paid ?? 0),
@@ -120,8 +123,12 @@ class AffiliateController extends Controller
      */
     public function generateCode()
     {
+        // Quem já tem código mantém o link e a comissão que o admin definiu
+        if (!empty(auth('api')->user()->inviter_code)) {
+            return response()->json(['status' => true, 'message' => trans('Successfully generated code')]);
+        }
+
         $code = $this->gencode();
-        $setting = Setting::first();
 
         if(!empty($code)) {
             $user = auth('api')->user();
@@ -133,7 +140,7 @@ class AffiliateController extends Controller
                 ],
             );
 
-            if(auth('api')->user()->update(['inviter_code' => $code, 'affiliate_revenue_share' => $setting->revshare_percentage])) {
+            if(auth('api')->user()->update(['inviter_code' => $code] + $this->defaultRates())) {
                 return response()->json(['status' => true, 'message' => trans('Successfully generated code')]);
             }
 
@@ -141,6 +148,18 @@ class AffiliateController extends Controller
         }
 
         return response()->json(['error' => ''], 400);
+    }
+
+    /** Comissão cadastrada em Configurações > Taxas */
+    private function defaultRates(): array
+    {
+        $setting = Setting::first();
+
+        return [
+            'affiliate_revenue_share' => $setting->revshare_percentage ?? 0,
+            'affiliate_cpa' => $setting->cpa_value ?? 0,
+            'affiliate_baseline' => $setting->cpa_baseline ?? 0,
+        ];
     }
 
     /**

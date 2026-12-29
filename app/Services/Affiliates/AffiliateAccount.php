@@ -45,6 +45,7 @@ class AffiliateAccount
             'user_id' => $user->id,
             'currency' => $setting->currency_code,
             'symbol' => $setting->prefix,
+            'balance_bonus' => 0,
             'active' => 1,
         ]);
     }

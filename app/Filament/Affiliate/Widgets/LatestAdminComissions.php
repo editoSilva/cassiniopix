@@ -3,9 +3,12 @@
 namespace App\Filament\Affiliate\Widgets;
 
 use App\Models\AffiliateHistory;
+use App\Models\Deposit;
+use App\Models\User;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Illuminate\Database\Eloquent\Builder;
 
 class LatestAdminComissions extends BaseWidget
 {
@@ -22,55 +25,43 @@ class LatestAdminComissions extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(AffiliateHistory::query()->where('inviter', auth()->id()))
+            ->query(User::query()
+                ->where('inviter', auth()->id())
+                ->select('users.*')
+                ->selectSub(Deposit::whereColumn('user_id', 'users.id')->where('status', 1)->selectRaw('coalesce(sum(amount), 0)'), 'deposits_total')
+                ->selectSub($this->commission('revshare'), 'revshare_total')
+                ->selectSub($this->commission('cpa'), 'cpa_total'))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                Tables\Columns\TextColumn::make('user.name')
+                Tables\Columns\TextColumn::make('name')
                     ->label('Usuário'),
-                Tables\Columns\TextColumn::make('user.email')
+                Tables\Columns\TextColumn::make('email')
                     ->label('E-mail'),
-
-                Tables\Columns\TextColumn::make('commission_type')
-                    ->label('Tipo'),
-
-                Tables\Columns\TextColumn::make('deposited_amount')
+                Tables\Columns\TextColumn::make('deposits_total')
+                    ->label('Depósitos pagos')
                     ->money('BRL')
-                    ->badge()
-                    // ->color('danger')
-                    ->label('Depositos'),
-//
-//                Tables\Columns\TextColumn::make('losses_amount')
-//                    ->money('BRL')
-//                    ->badge()
-//                    ->color('danger')
-//                    ->label('Perdas'),
-//
-//                Tables\Columns\TextColumn::make('receita')
-//                    ->money('BRL')
-//                    ->badge()
-//                    // ->color('danger')
-//                    ->label('Receita'),
-
-                Tables\Columns\TextColumn::make('commission_paid')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('revshare_total')
+                    ->label('Comissão revshare')
                     ->money('BRL')
-                    ->label('Comissão'),
-
-                Tables\Columns\TextColumn::make('status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'pendente' => 'warning',
-                        'pago' => 'success',
-                    }),
-                Tables\Columns\TextColumn::make('dateHumanReadable')
-                    ->label('Data'),
-                Tables\Columns\TextColumn::make('losses')
-                    ->label('Total de Perdas')
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('cpa_total')
+                    ->label('Comissão CPA')
+                    ->money('BRL')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('created_at')
+                    ->label('Cadastro')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable(),
             ]);
+    }
+
+    private function commission(string $type): Builder
+    {
+        return AffiliateHistory::whereColumn('user_id', 'users.id')
+            ->where('inviter', auth()->id())
+            ->where('commission_type', $type)
+            ->selectRaw('coalesce(sum(commission_paid), 0)');
     }
 
     /**
